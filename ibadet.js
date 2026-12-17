@@ -1,0 +1,130 @@
+// Rahle — İbadet: namaz vakitleri, kıble, Ramazan imsakiyesi ve oruç takibi, kaza namazı, namaz sonrası tesbihat
+// Vakitler adhan kütüphanesinin (MIT) "Turkey" yöntemiyle hesaplanır: Diyanet'in açıları (imsak 18°, yatsı 17°) ve temkin süreleri.
+import * as A from './lib/adhan.js';
+let C=null;const TZ='Europe/Istanbul';
+const VN=[['imsak','İmsak'],['gunes','Güneş'],['ogle','Öğle'],['ikindi','İkindi'],['aksam','Akşam'],['yatsi','Yatsı']];
+const RAMAZAN={y:1448,start:'2027-02-08',days:29,bayram:'2027-03-09',kadir:'2027-03-05'}; // Diyanet 2027 dinî günler takvimi
+const st=()=>C.S.ib;
+function ensure(){const S=C.S;S.ib=Object.assign({city:null,oruc:{},orucKaza:0,orucKazaTut:0,kaza:{sabah:0,ogle:0,ikindi:0,aksam:0,yatsi:0,vitir:0},tb:{}},S.ib||{});
+ if(!S.ib.kaza)S.ib.kaza={sabah:0,ogle:0,ikindi:0,aksam:0,yatsi:0,vitir:0}}
+function load(src,key){if(window[key])return Promise.resolve();return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=()=>res();s.onerror=rej;document.head.appendChild(s)})}
+const pad=n=>String(n).padStart(2,'0');
+const hm=d=>{if(!d)return'--:--';const f=new Intl.DateTimeFormat('tr-TR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:C.S.ib.city&&C.S.ib.city.gps?undefined:TZ});return f.format(d)};
+function times(date){const c=st().city;if(!c)return null;const p=A.CalculationMethod.Turkey();
+ // tarih: seçilen günün öğlesi (Türkiye saati)
+ const d=new Date(date.getTime());const t=new A.PrayerTimes(new A.Coordinates(c.lat,c.lon),d,p);
+ return{imsak:t.fajr,gunes:t.sunrise,ogle:t.dhuhr,ikindi:t.asr,aksam:t.maghrib,yatsi:t.isha}}
+function dayAt(iso){return new Date(iso+'T12:00:00+03:00')}
+function todayISO(){const p=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());return p}
+function addDays(iso,n){const d=dayAt(iso);d.setUTCDate(d.getUTCDate()+n);return new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(d)}
+const trDate=(iso,o)=>dayAt(iso).toLocaleDateString('tr-TR',Object.assign({day:'numeric',month:'long',timeZone:TZ},o||{}));
+function next(){const now=new Date(),T=times(now);if(!T)return null;
+ for(const [k,n] of VN){if(T[k]>now)return{k,n,t:T[k],T}}
+ const T2=times(new Date(now.getTime()+864e5));return{k:'imsak',n:'İmsak',t:T2.imsak,T,tomorrow:true}}
+function cur(T){const now=new Date();let c=null;for(const [k] of VN){if(T[k]<=now)c=k}return c||'yatsi'}
+const dur=ms=>{const m=Math.max(0,Math.round(ms/6e4)),h=Math.floor(m/60);return h?`${h} sa ${m%60} dk`:`${m} dk`};
+const dur2=ms=>{const s=Math.max(0,Math.floor(ms/1e3)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return`${pad(h)}:${pad(m)}:${pad(s%60)}`};
+const DAT={'imsak':'İmsaka','gunes':'Güneşin doğmasına','ogle':'Öğleye','ikindi':'İkindiye','aksam':'Akşama','yatsi':'Yatsıya'};
+
+let tick=null;
+export async function openIbadet(ctx){C=ctx;ensure();const box=document.getElementById('ibBox');
+ render();clearInterval(tick);tick=setInterval(()=>{if(document.getElementById('vIbadet').classList.contains('on'))upd();else clearInterval(tick)},1000)}
+function render(){const box=document.getElementById('ibBox'),c=st().city,esc=C.esc;
+ const tiles=[['kible','Kıble Pusulası','Kâbe yönünü bul','ق'],['imsakiye','Ramazan ve Oruç','İmsakiye, oruç takibi','ر'],['kaza','Kaza Namazlarım','Kalan kaza sayıları','ك'],['tesbihat','Namaz Sonrası Tesbihat','Adım adım, sayaçlı','س'],['hatim','Hatim Planı','Günlük sayfa hedefi','خ'],['vakit','Vakit Namazları','Hangi namazda ne okunur','و'],['aylik','Aylık Vakitler','30 günlük tablo','ت']];
+ box.innerHTML=`<div class="ttl"><div><h1>İbadet</h1><p>${new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric',weekday:'long',timeZone:TZ})}</p></div><button class="chip" id="ibCity">${c?esc(c.n):'Şehir seç'} ▾</button></div>
+  ${c?`<div class="card ibnow"><div class="ibn-l"><small id="ibNx"></small><b id="ibCd"></b></div><div class="ibgrid" id="ibGrid"></div><p class="mut sm" style="margin:8px 0 0">Vakitler Diyanet'in hesaplama yöntemiyle cihazda hesaplanır; Diyanet takviminden 1-2 dakika farklı olabilir.${c.gps?' Saatler telefonunun saat dilimine göredir.':''}</p></div>`
+  :`<div class="card" style="text-align:center"><p style="margin-top:0">Namaz vakitlerini görmek için şehrini seç.</p><button class="btn" id="ibCity2">Şehir seç</button></div>`}
+  <div class="tiles" style="margin-top:14px">${tiles.map(([k,t,s,g])=>`<button class="tile" data-ib="${k}"><span class="gl">${g}</span><span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div>`;
+ box.onclick=e=>{const t=e.target;if(t.closest('#ibCity')||t.closest('#ibCity2')){citySheet();return}const b=t.closest('[data-ib]');if(!b)return;const k=b.dataset.ib;
+  if(k==='kible')kibleSheet();else if(k==='imsakiye')imsakiyeSheet();else if(k==='kaza')kazaSheet();else if(k==='tesbihat')tesbihatSheet(0);else if(k==='hatim')C.hatim();else if(k==='vakit')C.vakit();else if(k==='aylik')aylikSheet()};
+ upd()}
+function upd(){const nx=next();if(!nx)return;const g=document.getElementById('ibGrid');if(!g)return;const c=cur(nx.T);
+ document.getElementById('ibNx').textContent=`${DAT[nx.k]} kalan`;document.getElementById('ibCd').textContent=dur2(nx.t-new Date());
+ const html=VN.map(([k,n])=>`<div class="${k===c?'on':''}"><span>${n}</span><b>${hm(nx.T[k])}</b></div>`).join('');if(g.innerHTML!==html)g.innerHTML=html}
+export function nextInfo(){if(!C||!st().city)return null;const n=next();return n?{label:`${DAT[n.k]} ${dur(n.t-new Date())}`,city:st().city.n}:null}
+
+async function citySheet(){await load('data/sehirler.js','ZK_SEHIR');const L=window.ZK_SEHIR,esc=C.esc,nm=s=>s.toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ͯ]/g,'');
+ C.openSheet(`${C.head('Şehir seç')}<button class="btn g" id="ciGps">Konumumu kullan</button><input type="search" id="ciQ" placeholder="İl ara: İstanbul, Konya…" autocomplete="off" style="margin-top:10px"><div id="ciL" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"></div><p class="mut sm" style="margin-top:12px">Vakitler il merkezine göre hesaplanır (koordinatlar: GeoNames). Bulunduğun yere göre hesaplamak için “Konumumu kullan”a dokun.</p>`,true,b=>{
+  const q=b.querySelector('#ciQ'),Ld=b.querySelector('#ciL');
+  const draw=()=>{const v=nm(q.value.trim());const r=(v?L.filter(x=>nm(x[0]).includes(v)||nm(x[1]).includes(v)):L.filter(x=>!x[1])).slice(0,80);
+   Ld.innerHTML=r.map((x,i)=>`<div class="zk" data-ci="${L.indexOf(x)}"><div class="n">${esc(x[0])}${x[1]?` <span class="mut" style="font-weight:400">· ${esc(x[1])}</span>`:''}</div></div>`).join('')||'<p class="mut">Sonuç yok.</p>'};
+  draw();q.addEventListener('input',draw);
+  b.addEventListener('click',e=>{const c=e.target.closest('[data-ci]');if(c){const x=L[+c.dataset.ci];st().city={n:x[1]?`${x[0]}, ${x[1]}`:x[0],lat:x[2],lon:x[3]};C.save();C.closeSheet();render();return}
+   if(e.target.id==='ciGps'){if(!navigator.geolocation){C.toast('Bu cihazda konum kullanılamıyor');return}e.target.textContent='Konum alınıyor…';
+    navigator.geolocation.getCurrentPosition(p=>{st().city={n:'Konumum',lat:Math.round(p.coords.latitude*1e4)/1e4,lon:Math.round(p.coords.longitude*1e4)/1e4,gps:1};C.save();C.closeSheet();render()},
+     ()=>{e.target.textContent='Konumumu kullan';C.toast('Konum izni alınamadı; listeden şehir seçebilirsin')},{timeout:12000,maximumAge:6e5})}})})}
+
+function kibleSheet(){const c=st().city;if(!c){citySheet();return}const q=A.Qibla(new A.Coordinates(c.lat,c.lon)),qd=Math.round(q);
+ const yon=d=>['kuzey','kuzeydoğu','doğu','güneydoğu','güney','güneybatı','batı','kuzeybatı'][Math.round(d/45)%8];
+ C.openSheet(`${C.head('Kıble Pusulası')}<p class="mut sm" style="margin-top:0">${C.esc(c.n)} için Kâbe yönü: kuzeyden saat yönünde <b style="color:var(--gold2)">${qd}°</b> (${yon(q)}).</p>
+  <div class="qibla"><div class="kib-dial" id="kbDial"><span class="kn">K</span><span class="ke">D</span><span class="ks">G</span><span class="kw">B</span><div class="kib-q" style="transform:rotate(${q}deg)"><i></i><b>🕋</b></div></div><div class="kib-me"></div></div>
+  <p id="kbMsg" class="sm" style="text-align:center;margin:10px 0">Pusulayı başlatmak için düğmeye dokun.</p>
+  <button class="btn" id="kbStart">Pusulayı başlat</button>
+  <div class="card" style="margin-top:12px"><b>Pusula çalışmazsa</b><p class="mut sm" style="margin:6px 0 0">Telefonu yere paralel tut. Kuzeyi bir pusulayla ya da güneşin konumuyla bul. Kuzeyden saat yönünde ${qd}° dön: kıble o yöndedir. Türkiye'nin çoğu yerinden kıble güneydoğu yönündedir. Metal eşyalar ve mıknatıslar pusulayı şaşırtabilir.</p></div>`,true,b=>{
+  const dial=b.querySelector('#kbDial'),msg=b.querySelector('#kbMsg');let got=false;
+  const on=e=>{let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null)return;got=true;
+   dial.style.transform=`rotate(${-h}deg)`;const diff=((q-h+540)%360)-180;msg.innerHTML=Math.abs(diff)<5?'<b style="color:var(--ok)">Kıbleye dönüksün</b>':`Kıble ${Math.abs(Math.round(diff))}° ${diff>0?'sağında':'solunda'}`};
+  b.querySelector('#kbStart').onclick=async()=>{try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){msg.textContent='Yön izni verilmedi. Aşağıdaki yöntemi kullanabilirsin.';return}}}catch(err){msg.textContent='Bu ekranda pusula izni istenemiyor. Aşağıdaki yöntemi kullanabilirsin.';return}
+   window.addEventListener('deviceorientationabsolute',on);window.addEventListener('deviceorientation',on);msg.textContent='Telefonu yere paralel tut…';
+   setTimeout(()=>{if(!got)msg.textContent='Pusula verisi alınamadı. Tarayıcı bu ekranda yön sensörüne izin vermiyor olabilir; aşağıdaki yöntemi kullan.'},3500)};
+  const stop=()=>{window.removeEventListener('deviceorientationabsolute',on);window.removeEventListener('deviceorientation',on)};
+  document.getElementById('sheet').addEventListener('transitionend',function f(){if(!document.getElementById('sheet').classList.contains('open')){stop();this.removeEventListener('transitionend',f)}})})}
+
+function aylikSheet(){const c=st().city;if(!c){citySheet();return}const t0=todayISO();let rows='';
+ for(let i=0;i<30;i++){const iso=addDays(t0,i),T=times(dayAt(iso));rows+=`<tr class="${i===0?'on':''}"><td>${trDate(iso,{weekday:'short'})}</td>${VN.map(([k])=>`<td>${hm(T[k])}</td>`).join('')}</tr>`}
+ C.openSheet(`${C.head('Aylık Vakitler')}<p class="mut sm" style="margin-top:0">${C.esc(c.n)}</p><div class="tblw"><table class="vt"><tr><th>Tarih</th>${VN.map(([,n])=>`<th>${n}</th>`).join('')}</tr>${rows}</table></div>`,true)}
+
+function imsakiyeSheet(){const c=st().city,o=st().oruc,t0=todayISO();let rows='';const R=RAMAZAN;
+ const kazaR=Object.values(o).filter(v=>v===2).length,kaza=kazaR+(st().orucKaza||0)-(st().orucKazaTut||0);
+ const dLeft=Math.round((dayAt(R.start)-dayAt(t0))/864e5);
+ for(let i=0;i<R.days;i++){const iso=addDays(R.start,i),T=c?times(dayAt(iso)):null,s=o[iso]||0;
+  rows+=`<tr class="${iso===t0?'on':''}${iso===R.kadir?' kd':''}"><td><b>${i+1}</b> ${trDate(iso,{weekday:'short'})}${iso===R.kadir?'<br><small>Kadir Gecesi akşamı</small>':''}</td><td>${T?hm(T.imsak):'—'}</td><td>${T?hm(T.aksam):'—'}</td><td><button class="ost s${s}" data-od="${iso}">${['Seç','Tuttum','Tutamadım'][s]}</button></td></tr>`}
+ C.openSheet(`${C.head('Ramazan ve Oruç')}
+  <div class="card" style="text-align:center">${dLeft>0?`<b style="font-size:26px;color:var(--gold2)">${dLeft} gün</b><p class="mut sm" style="margin:2px 0 0">Ramazan'a kaldı · İlk oruç ${trDate(R.start,{weekday:'long',year:'numeric'})}</p>`:dLeft>-R.days?`<b style="font-size:20px;color:var(--gold2)">Ramazan'ın ${1-dLeft}. günü</b>`:`<b>Ramazan ${R.y} tamamlandı</b>`}</div>
+  ${c?'':'<p class="mut">İmsak ve iftar saatleri için önce İbadet ekranından şehrini seç.</p>'}
+  <div class="sec">İmsakiye ${c?'· '+C.esc(c.n):''}</div>
+  <div class="tblw"><table class="vt im"><tr><th>Gün</th><th>İmsak (sahur sonu)</th><th>İftar</th><th>Oruç</th></tr>${rows}</table></div>
+  <p class="mut sm">Tarihler Diyanet İşleri Başkanlığı 2027 dinî günler takvimine göredir: Ramazan ${trDate(R.start)}–${trDate(addDays(R.start,R.days-1))}, Kadir Gecesi ${trDate(R.kadir)} akşamı, Ramazan Bayramı ${trDate(R.bayram)}.</p>
+  <div class="sec">Kaza orucu</div><div class="card"><div class="tog"><div>Kalan kaza orucu<small>“Tutamadım” işaretlenen günler + eklediklerin</small></div><b style="font-size:22px;color:var(--gold2)">${Math.max(0,kaza)}</b></div>
+   <div class="row" style="gap:8px;margin-top:10px"><input type="number" id="okN" min="1" inputmode="numeric" placeholder="Geçmişten kaç gün?"><button class="btn g" id="okE" style="flex:0 0 90px">Ekle</button></div><button class="btn" id="okT" style="margin-top:8px">1 kaza orucu tuttum</button></div>
+  <p class="mut sm">Hasta, yolcu, hamile ve emziren kişiler oruç tutmayabilir; tutamadıkları günleri sonra kaza ederler. Ramazan orucunu meşru bir mazeret olmadan bilerek bozmak, kazayla birlikte kefareti de gerektirir.</p>`,true,b=>{
+  b.addEventListener('click',e=>{const d=e.target.closest('[data-od]');if(d){const k=d.dataset.od;o[k]=((o[k]||0)+1)%3;if(!o[k])delete o[k];C.save();d.className='ost s'+(o[k]||0);d.textContent=['Seç','Tuttum','Tutamadım'][o[k]||0];return}
+   if(e.target.id==='okE'){const n=parseInt(b.querySelector('#okN').value||'0');if(!(n>0)){C.toast('Bir sayı gir');return}if(n>0){st().orucKaza=(st().orucKaza||0)+n;C.save();imsakiyeSheet()}return}
+   if(e.target.id==='okT'){if(kaza<=0){C.toast('Kaza orucun görünmüyor');return}st().orucKazaTut=(st().orucKazaTut||0)+1;C.save();C.toast('Allah kabul etsin');imsakiyeSheet()}})})}
+
+const KZ=[['sabah','Sabah'],['ogle','Öğle'],['ikindi','İkindi'],['aksam','Akşam'],['yatsi','Yatsı'],['vitir','Vitir']];
+function kazaSheet(){const K=st().kaza,tot=KZ.reduce((a,[k])=>a+(K[k]||0),0);
+ C.openSheet(`${C.head('Kaza Namazlarım')}
+  <div class="card" style="text-align:center"><b style="font-size:30px;color:var(--gold2)">${C.fmt(tot)}</b><p class="mut sm" style="margin:2px 0 0">toplam kaza namazı</p></div>
+  <div class="card" style="margin-top:12px;padding:4px 14px">${KZ.map(([k,n])=>`<div class="tog"><div>${n}${k==='vitir'?'<small>Vacip (Hanefi)</small>':'<small>Farzı</small>'}</div><div class="row" style="gap:8px;align-items:center"><button class="kzb" data-kz="${k}" data-d="1">＋</button><b style="min-width:44px;text-align:center;font-size:18px">${C.fmt(K[k]||0)}</b><button class="kzb on" data-kz="${k}" data-d="-1">Kıldım</button></div></div>`).join('')}</div>
+  <div class="sec">Hesapla</div><div class="card"><p class="mut sm" style="margin-top:0">Kılınmamış namaz süresini yaklaşık olarak gir; her vakte (vitir dahil) eklenir.</p>
+   <div class="row" style="gap:8px"><input type="number" id="kzN" min="1" inputmode="numeric" placeholder="Sayı"><select id="kzU" style="flex:0 0 110px"><option value="1">gün</option><option value="30">ay</option><option value="354">yıl</option></select><button class="btn" id="kzAdd" style="flex:0 0 90px">Ekle</button></div></div>
+  <div class="sec">Bilgi</div><div class="card mn" style="line-height:1.65">Hanefi mezhebine göre vaktinde kılınamayan farz namazlar ve vitir kaza edilir; sünnetler kaza edilmez (sabah namazının sünneti, farzıyla birlikte aynı gün öğleden önce kılınabilir). Kaza namazı, güneş doğarken, tam tepedeyken ve batarken (kerahat vakitleri) kılınmaz. Çok sayıda kaza namazı olan kişi, “Kazaya kalan ilk sabah namazının farzını kılmaya” gibi niyet eder.</div>`,true,b=>{
+  b.addEventListener('click',e=>{const t=e.target,z=t.closest('[data-kz]');if(z){const k=z.dataset.kz,d=+z.dataset.d;K[k]=Math.max(0,(K[k]||0)+d);if(d<0&&K[k]>=0)C.toast('Allah kabul etsin');C.save();kazaSheet();return}
+   if(t.id==='kzAdd'){const n=parseInt(b.querySelector('#kzN').value),u=+b.querySelector('#kzU').value;if(!(n>0)){C.toast('Bir sayı gir');return}const add=n*u;C.ask(`Her vakte ${C.fmt(add)} kaza eklensin mi?`,()=>{KZ.forEach(([k])=>K[k]=(K[k]||0)+add);C.save();kazaSheet()})}})})}
+
+// Namaz sonrası tesbihat (Türkiye'de yaygın düzen; dayanakları belirtilmiştir)
+function TB(){const ak=(C.READS.find(r=>r.id==='ayetelkursi')||{});return[
+ {n:'İstiğfar',ar:'أَسْتَغْفِرُ اللّٰهَ',ok:'Estağfirullâh',mn:'Allah’tan bağışlanma dilerim.',c:3,src:'Peygamberimiz namazı bitirince üç kez istiğfar ederdi (Müslim).'},
+ {n:'Selam duası',ar:'اَللّٰهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ',ok:"Allâhümme ente's-selâmü ve minke's-selâm, tebârakte yâ ze'l-celâli ve'l-ikrâm.",mn:'Allah’ım! Sen selamsın, selamet sendendir. Ey celal ve ikram sahibi! Sen ne yücesin.',c:1,src:'Müslim'},
+ {n:'Âyete’l-Kürsî',ar:ak.ar||'',ok:ak.ok||'',mn:ak.mean||'',c:1,src:'Bakara 255. Her farz namazdan sonra okunmasının fazileti bildirilmiştir (Nesâî, es-Sünenü’l-kübrâ).',q:1},
+ {n:'Sübhânallâh',ar:'سُبْحَانَ اللّٰهِ',ok:'Sübhânallâh',mn:'Allah’ı her türlü eksiklikten tenzih ederim.',c:33,src:'Müslim'},
+ {n:'Elhamdülillâh',ar:'اَلْحَمْدُ لِلّٰهِ',ok:'Elhamdülillâh',mn:'Hamd Allah’a mahsustur.',c:33,src:'Müslim'},
+ {n:'Allâhu ekber',ar:'اَللّٰهُ أَكْبَرُ',ok:'Allâhu ekber',mn:'Allah en büyüktür.',c:33,src:'Müslim'},
+ {n:'Tevhid',ar:'لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيكَ لَهُ لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلٰى كُلِّ شَيْءٍ قَدِيرٌ',ok:"Lâ ilâhe illallâhu vahdehû lâ şerîke leh, lehü'l-mülkü ve lehü'l-hamdü ve hüve alâ külli şey'in kadîr.",mn:'Allah’tan başka ilah yoktur; O tektir, ortağı yoktur. Mülk O’nundur, hamd O’na mahsustur. O her şeye kadirdir.',c:1,src:'33’er tesbihten sonra bununla yüze tamamlayanın günahlarının, deniz köpüğü kadar olsa bile bağışlanacağı bildirilmiştir (Müslim).'},
+ {n:'Dua',ar:'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ',ok:"Rabbenâ âtinâ fi'd-dünyâ haseneten ve fi'l-âhireti haseneten ve kınâ azâbe'n-nâr.",mn:'Rabbimiz! Bize dünyada da iyilik ver, âhirette de iyilik ver ve bizi ateş azabından koru. (Bakara 201)',c:1,src:'Eller kaldırılarak dilediğin dua yapılır; bu dua Kur’an’dan bir örnektir.'}]}
+let tbC=0;
+function tesbihatSheet(i){const T=TB(),s=T[i],last=i===T.length-1;if(i===0)tbC=0;
+ C.openSheet(`${C.head('Namaz Sonrası Tesbihat')}
+  <div class="tbsteps">${T.map((x,j)=>`<i class="${j<i?'d':j===i?'on':''}"></i>`).join('')}</div>
+  <p class="mut sm" style="margin:6px 0 0">Adım ${i+1} / ${T.length} · ${C.esc(s.n)}</p>
+  <div class="card" dir="rtl" style="font-family:'Amiri Quran Y','Amiri Quran',serif;font-size:${s.ar.length>120?22:30}px;line-height:1.9;text-align:center;margin-top:8px">${s.ar}</div>
+  <p style="font-style:italic;color:var(--gold2);margin:10px 0 4px;line-height:1.55">${C.esc(s.ok)}</p><p class="mn" style="margin:0;line-height:1.6">${C.esc(s.mn)}</p>
+  ${s.c>1?`<button class="tbtap" id="tbTap"><b id="tbN">0</b><small>/ ${s.c} · dokun</small></button>`:`<button class="btn" id="tbNext" style="margin-top:14px">${last?'Tamamla':'Okudum, sonraki'}</button>`}
+  <p class="mut sm" style="margin-top:10px">${C.esc(s.src)}</p>
+  <div class="row" style="gap:8px;margin-top:6px">${i>0?'<button class="btn g" id="tbPrev">‹ Önceki adım</button>':''}${s.c>1?'<button class="btn g" id="tbSkip">Sonraki adım ›</button>':''}</div>
+  <p class="mut sm">Camide müezzinin okuduğu geçiş cümleleri (ör. “Sübhâne rabbiye’l-aliyyi’l-a’le’l-vehhâb”) ülkemizdeki geleneksel uygulamadır.</p>`,true,b=>{
+  let n=0;const go=j=>{if(j>=T.length){const d=todayISO();st().tb[d]=(st().tb[d]||0)+1;C.save();C.closeSheet();C.toast('Tesbihat tamamlandı. Allah kabul etsin');return}tesbihatSheet(j)};
+  const tap=b.querySelector('#tbTap');if(tap)tap.addEventListener('pointerdown',e=>{e.preventDefault();n++;b.querySelector('#tbN').textContent=n;C.tap&&C.tap();tap.classList.remove('pop');void tap.offsetWidth;tap.classList.add('pop');if(n>=s.c){C.buzz&&C.buzz([20,40,20]);setTimeout(()=>go(i+1),350)}});
+  b.addEventListener('click',e=>{const id=e.target.id;if(id==='tbNext'||id==='tbSkip')go(i+1);if(id==='tbPrev')tesbihatSheet(i-1)})})}
+export {citySheet};
