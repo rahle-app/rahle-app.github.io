@@ -58,7 +58,7 @@ function front(pose,g){const fem=g==='k';let s=svg0('Namaz duruşu: '+pose)+`<re
  s+=`<circle cx="60" cy="24" r="${fem?8:10}" fill="${SKIN}"/>`;
  if(!fem)s+=`<path d="M50,21 A10,10 0 0 1 70,21" stroke="#6b5a3e" stroke-width="4" fill="none"/>`;
  s+=`<circle cx="56.5" cy="25" r="1.2" fill="#2b2a26"/><circle cx="63.5" cy="25" r="1.2" fill="#2b2a26"/>`;
- if(pose==='tekbir'){const y=fem?40:24;s+=`<path d="M22,${y} h8 M90,${y} h8" stroke="${CL}" stroke-width="1.6" stroke-dasharray="2 2"/><text x="60" y="117" text-anchor="middle" font-size="8" fill="${CL}" font-family="sans-serif">${fem?'eller omuz hizasında':'başparmaklar kulak yumuşağında'}</text>`}
+ if(pose==='tekbir'){const y=fem?40:24;s+=`<path d="M22,${y} h8 M90,${y} h8" stroke="${CL}" stroke-width="1.6" stroke-dasharray="2 2"/><text x="60" y="117" text-anchor="middle" font-size="${fem?8:6.8}" fill="${CL}" font-family="sans-serif">${fem?'eller omuz hizasında':'başparmaklar kulak yumuşağında'}</text>`}
  if(pose==='kiyam')s+=`<text x="60" y="117" text-anchor="middle" font-size="8" fill="${CL}" font-family="sans-serif">${fem?'eller göğüs üzerinde':'eller göbek altında'}</text>`;
  return s+'</svg>'}
 function selam(g){const fem=g==='k';let s=svg0('Selam')+`<rect width="120" height="120" rx="14" fill="${BG}"/>`;

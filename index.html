@@ -93,6 +93,7 @@ input[type=text],input[type=number],input[type=search],textarea,select{width:100
 .ktb svg{flex:0 0 26px;width:26px;height:26px;stroke:var(--gold);fill:none;stroke-width:2;stroke-linecap:round}
 .kaa{flex:0 0 28px;font-weight:700;color:var(--gold);font-size:21px;line-height:1;letter-spacing:-1px}.kaa i{font-style:normal;font-size:14px}
 @media(max-width:360px){.ktb small{display:none}}
+@media (orientation:landscape) and (max-height:520px){#vKuran.on{display:grid;grid-template-columns:minmax(0,28%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto}.kbar{grid-area:1/1;padding-top:calc(var(--sat) + 4px);padding-bottom:4px}.ktools{grid-area:1/2;padding-top:calc(var(--sat) + 4px);border-bottom:1px solid var(--line2)}#kHat{grid-area:2/1/3/3}#kScroll{grid-area:3/1/4/3}.knav{grid-area:4/1/5/3}.kbar .kt b{font-size:15px}#kSub,.ktb small{display:none}.ktools{padding-bottom:6px}.ktb{min-height:36px;padding:3px 10px}.ktb svg{flex-basis:20px;width:20px;height:20px}.kaa{font-size:17px}#kHat{padding:4px 14px}.knav{padding:4px 12px}.knav .btn,.knav #kPg{min-height:34px;height:34px}}
 .kflip{position:absolute;left:0;right:0;z-index:5;overflow:hidden;perspective:1600px;background:var(--kp);pointer-events:none}
 .kfp{position:absolute;inset:0;overflow:hidden;background:var(--kp);transform-origin:100% 50%;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .kfp.top{will-change:transform;box-shadow:-6px 0 18px rgba(0,0,0,.18)}
@@ -101,13 +102,13 @@ input[type=text],input[type=number],input[type=search],textarea,select{width:100
 .kfp.top .kfs{background:linear-gradient(90deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 18%,rgba(0,0,0,0) 70%,rgba(0,0,0,.45) 100%)}
 .kfp.under .kfs{background:linear-gradient(90deg,rgba(0,0,0,0) 30%,rgba(0,0,0,.5) 100%)}
 #kHat{display:flex;align-items:center;gap:10px;margin:0;padding:7px 14px;border:0;border-bottom:1px solid var(--line2);background:rgba(231,194,122,.08);color:var(--ink);font-size:13px;cursor:pointer;text-align:left}
-#kHat b{color:var(--gold2)}.khb{flex:0 0 70px;height:6px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}.khb i{display:block;height:100%;background:var(--gold)}
+#kHat b{color:var(--gold2)}.khb{flex:0 0 70px;height:6px;border-radius:6px;background:var(--card2);overflow:hidden}.khb i{display:block;height:100%;background:var(--gold)}
 .kc-y{background:rgba(255,214,64,.42)}.kc-g{background:rgba(95,211,150,.38)}.kc-b{background:rgba(100,170,255,.36)}.kc-p{background:rgba(255,120,170,.36)}
 .kay.kc-y,.kay.kc-g,.kay.kc-b,.kay.kc-p{border-radius:6px}.kblk.kc-y,.kblk.kc-g,.kblk.kc-b,.kblk.kc-p{border-radius:10px}
 .kdot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle;border:1px solid rgba(255,255,255,.3)}.kdot.kc-x{background:transparent}
 .kdot.kc-y{background:#ffd640}.kdot.kc-g{background:#5fd396}.kdot.kc-b{background:#64aaff}.kdot.kc-p{background:#ff78aa}
 .knote{font-size:.5em;color:var(--kgold);vertical-align:super;margin:0 .1em}.knt{margin-top:6px;font-size:14px;color:var(--kgold);font-style:italic}
-.hring{--p:0;width:132px;height:132px;margin:4px auto 0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(closest-side,var(--bg2) 78%,transparent 79% 100%),conic-gradient(var(--gold) calc(var(--p)*1%),rgba(255,255,255,.1) 0)}
+.hring{--p:0;width:132px;height:132px;margin:4px auto 0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(closest-side,var(--bg2) 78%,transparent 79% 100%),conic-gradient(var(--gold) calc(var(--p)*1%),var(--card2) 0)}
 .hring b{font-size:26px;color:var(--gold2)}.hring small{font-size:12px;color:var(--mut)}
 /* İbadet */
 .ibnow{background:linear-gradient(160deg,rgba(231,194,122,.16),rgba(255,255,255,.04));border-color:var(--line)}
@@ -117,7 +118,7 @@ input[type=text],input[type=number],input[type=search],textarea,select{width:100
 .tblw{overflow-x:auto;border:1px solid var(--line2);border-radius:14px}.vt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.vt th,.vt td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--line2);white-space:nowrap}
 .vt th{color:var(--gold);font-weight:600;font-size:12px;position:sticky;top:0;background:var(--bg2)}.vt tr.on td{background:rgba(231,194,122,.18)}.vt tr.kd td{background:rgba(160,120,255,.12)}.vt td small{color:var(--gold);font-size:11px}
 .ost{min-width:84px;padding:6px 8px;border-radius:10px;border:1px solid var(--line2);background:var(--card);font-size:12.5px;cursor:pointer}.ost.s1{background:rgba(95,211,176,.25);border-color:var(--ok)}.ost.s2{background:rgba(255,125,110,.2);border-color:var(--bad)}
-.kzb{min-width:44px;height:38px;border-radius:10px;border:1px solid var(--line2);background:var(--card);cursor:pointer;font-weight:600;padding:0 10px}.kzb.on{background:var(--gold);color:#1d1606;border-color:var(--gold)}
+.kzb{min-width:44px;height:38px;border-radius:10px;border:1px solid var(--line2);background:var(--card);cursor:pointer;font-weight:600;padding:0 10px}.kzb,.kzb+b{flex:0 0 auto}.kzb.on{background:var(--gold);color:#1d1606;border-color:var(--gold)}
 .tbsteps{display:flex;gap:4px}.tbsteps i{flex:1;height:5px;border-radius:5px;background:rgba(255,255,255,.12)}.tbsteps i.d{background:var(--ok)}.tbsteps i.on{background:var(--gold)}
 .tbtap{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:170px;margin-top:14px;border-radius:22px;border:1px solid var(--line);background:radial-gradient(circle,rgba(231,194,122,.22),rgba(231,194,122,.05));cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .tbtap b{font-size:56px;color:var(--gold2);font-variant-numeric:tabular-nums;line-height:1}.tbtap small{color:var(--mut)}.tbtap.pop{animation:tbp .18s}@keyframes tbp{50%{transform:scale(.97)}}
@@ -149,11 +150,14 @@ body.light .chip.on,body.light .btn{color:#fff}body.light .btn.g{color:var(--ink
 body.light .ibgrid div{background:rgba(255,255,255,.6)}body.light .ibgrid div.on span,body.light .ibgrid div.on b{color:#fff}
 body.light #toast{background:#1f2a24;color:#fff}
 body.light .shead,body.light .ov .box{background:#fbf7ee}body.light .seg,body.light .lvl,body.light .txseg{background:rgba(255,255,255,.7)}
-body.light .cb{background:rgba(255,255,255,.75)}body.light #zCard{background:rgba(255,255,255,.72)}body.light #zAr{color:var(--ink)}
+body.light .cb{background:rgba(255,255,255,.75)}body.light #zCard{background:rgba(255,255,255,.72)}body.light #zAr{color:var(--ink)}body.light #zBar{background:rgba(31,42,36,.14)}body.light #hint{color:#f3efe6;text-shadow:0 1px 4px rgba(0,0,0,.7)}
 body.light input[type=text],body.light input[type=number],body.light input[type=search],body.light textarea,body.light select{background:#fff}
 body.light .vt th{background:#efe7d6}body.light .dcard canvas{background:rgba(0,0,0,.06)}
-body.light #vKuran{--kp:#fbf5e6}body.light .kbar,body.light .ktools{background:transparent}
-.qibla{position:relative;width:min(78vw,300px);height:min(78vw,300px);margin:8px auto 0}
+body.light #vKuran[data-theme=kagit]{--kp:#fbf5e6}body.light .kbar,body.light .ktools{background:transparent}
+.qibla{position:relative;width:min(78vw,300px);height:min(78vw,300px);margin:8px auto 0;overflow-x:clip}.kib-dial{overflow:hidden}
+body.light .ibgrid div.on{background:var(--gold)}body.light .tbsteps i:not(.d):not(.on){background:rgba(0,0,0,.12)}
+.tbtap.ok{border-color:var(--ok)}.ost:disabled{opacity:.45;cursor:default}#ibBox .tile .gl{margin-bottom:14px}
+@media (max-width:440px){.vt th,.vt td{padding:8px 3px}.vt{font-size:12px}.vt.im th{white-space:normal}.ost{min-width:70px}}
 </style>
 <style id="fitcss">
 /* Görünür alana sığdırma: barındıran sayfa (ör. tarayıcıdaki uyarı şeridi) çerçevenin bir kısmını örterse uygulama yalnız görünen alana yerleşir */
@@ -232,7 +236,7 @@ body.fitcut{--sab:0px}
 body.compact #zAr{font-size:28px!important;line-height:1.35}body.compact #zCard{padding:8px 12px;margin-top:8px}body.compact #zCount{font-size:48px}body.compact .ctrls{margin-top:8px}body.compact .cb{padding:6px 0}
 body.tiny #zMn,body.tiny #zStep,body.tiny .cb span.l{display:none}body.tiny #zAr{font-size:22px!important}body.tiny #zCount{font-size:36px}body.tiny #zBar{margin-top:4px}body.tiny .cb{font-size:0;gap:0}
 body.land #zCard{position:absolute;right:12px;top:calc(var(--sat) + 52px);width:46%;margin:0;padding:8px 12px}
-body.land #zBottom{left:50%;right:0;bottom:8px}body.land #zAr{font-size:24px!important}body.land #zMn,body.land #zStep{display:none}body.land #zCount{font-size:40px}
+body.land #zBottom{left:50%;right:0;bottom:8px}body.land #hint{right:50%;bottom:24px}body.land #zAr{font-size:24px!important}body.land #zMn,body.land #zStep{display:none}body.land #zCount{font-size:40px}
 #splash{position:fixed;inset:0;z-index:100;background:radial-gradient(120% 70% at 50% 0%,#15403a 0%,#0b1d1a 60%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .45s}
 #splash.out{opacity:0;pointer-events:none}
 #splash .lg{font-family:Amiri,serif;font-size:46px;color:#e7c27a;line-height:1}#splash b{font:600 20px var(--ui);color:#f3efe6;letter-spacing:.02em}
@@ -289,7 +293,7 @@ body.land #zBottom{left:50%;right:0;bottom:8px}body.land #zAr{font-size:24px!imp
 <!-- ============ DUALAR ============ -->
 <section class="view" id="vKuran" data-theme="kagit">
  <div class="kbar"><div class="kt"><b id="kTitle">Kur'an-ı Kerîm</b><small id="kSub"></small></div></div>
- <div class="ktools"><button class="ktb" id="kGo"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><span><b>Sure / sayfa bul</b><small>Sure, cüz, sayfa, ayet</small></span></button><button class="ktb" id="kSet"><span class="kaa">A<i>A</i></span><span><b>Yazı ayarları</b><small>Yazı tipi, boyut, meal</small></span></button></div>
+ <div class="ktools"><button class="ktb" id="kGo"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><span><b>Sure / sayfa bul</b><small>Sure, ayet, İşaretlerim</small></span></button><button class="ktb" id="kSet"><span class="kaa">A<i>A</i></span><span><b>Yazı ayarları</b><small>Yazı tipi, boyut, meal</small></span></button></div>
  <button id="kHat" style="display:none"></button>
  <div id="kScroll"><div id="kBody"></div></div>
  <div class="knav"><button class="btn g" id="kPrev">‹ Önceki</button><div id="kPg">1 / 604</div><button class="btn g" id="kNext">Sonraki ›</button></div>
@@ -306,7 +310,7 @@ body.land #zBottom{left:50%;right:0;bottom:8px}body.land #zAr{font-size:24px!imp
 <style>
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .tile{position:relative;text-align:left;border:1px solid var(--line2);background:var(--card);border-radius:18px;padding:14px;min-height:110px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
-.tile .gl{font-family:Amiri,serif;font-size:40px;line-height:1;color:var(--gold);opacity:.9}
+.tile .gl{font-family:Amiri,serif;font-size:40px;line-height:1;color:var(--gold);opacity:.9}#tiles .tile .gl{margin-bottom:14px}
 .tile b{font-size:15.5px;font-weight:600;display:block}
 .tile small{color:var(--mut);font-size:12.5px}
 .tile.wide{grid-column:span 2;min-height:92px;flex-direction:row;align-items:center;gap:14px;justify-content:flex-start}
@@ -380,6 +384,7 @@ body.land #zBottom{left:50%;right:0;bottom:8px}body.land #zAr{font-size:24px!imp
 .sheet .pn{position:absolute;left:0;right:0;bottom:0;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#0e231f;border-top:1px solid var(--line);border-radius:24px 24px 0 0;padding:10px 16px calc(var(--sab) + 28px);transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);max-width:760px;margin:0 auto}
 .sheet.full .pn{height:94vh;max-height:none}
 .sheet.open{pointer-events:auto}.sheet.open .bd{opacity:1}.sheet.open .pn{transform:none}
+body.light .grab{background:rgba(31,42,36,.25)}body.light .sw:not(.on){background:rgba(31,42,36,.2)}input[type=range]{accent-color:var(--gold)}body.light{--ok:#186b4f;--bad:#b3392a}
 .grab{width:42px;height:5px;border-radius:5px;background:rgba(255,255,255,.22);margin:0 auto 10px}
 .shead{display:flex;align-items:center;gap:10px;margin-bottom:12px;position:sticky;top:-10px;background:#0e231f;padding:8px 0;z-index:2}
 .shead h2{flex:1;font-size:22px}
@@ -413,11 +418,12 @@ body.land #zBottom{left:50%;right:0;bottom:8px}body.land #zAr{font-size:24px!imp
 .vstep.r small{font-weight:400;color:var(--mut);font-size:12px}.vstep.r em{margin-left:auto;font-style:normal;color:var(--gold);font-size:20px}
 .vstep.z{background:rgba(231,194,122,.1);border-color:var(--line);font-weight:600}.vstep.z small{font-weight:400;color:var(--mut)}
 @media(max-width:380px){.seg button{padding:7px 9px}.pickbtn{padding:0 10px;font-size:13px}}
-.step .fig{flex:0 0 104px;height:104px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid var(--line2);padding:4px}.step .fig svg{width:100%;height:100%;display:block}
+.step .fig{flex:0 0 104px;height:104px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid var(--line2);padding:4px}.step .fig svg{width:100%;height:100%;display:block}body.light .step .fig text{fill:#4a3508;opacity:1}
 .step{position:relative}.step::before{position:absolute;left:6px;top:6px;flex:none;width:22px;height:22px;font-size:12px;z-index:1}
 .lgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .lgrid button{aspect-ratio:1;border-radius:14px;border:1px solid var(--line2);background:var(--card);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
-.lgrid .lt{font-family:"Amiri Quran",Amiri,serif;font-size:34px;line-height:1.3;color:#fff}
+.lgrid .lt{font-family:"Amiri Quran",Amiri,serif;font-size:34px;line-height:1.1;color:#fff;padding-bottom:.55em}
+body.light .reader .arb,body.light .lgrid .lt,body.light .acc .bd2{color:var(--ink)}body.light .qtime{background:rgba(0,0,0,.1)}
 .lgrid small{font-size:11.5px;color:var(--mut)}
 .forms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
 .forms div{padding:10px 4px;border-radius:12px;background:var(--card)}
@@ -436,7 +442,7 @@ body.land #zBottom{left:50%;right:0;bottom:8px}body.land #zAr{font-size:24px!imp
 .ov h2{font-size:26px;color:var(--gold2);margin:4px 0}
 .ov p{margin:6px 0;line-height:1.45}
 #toast{position:fixed;left:50%;top:calc(var(--sat) + 12px);transform:translate(-50%,-160%);z-index:50;padding:10px 16px;border-radius:999px;background:#0e231f;border:1px solid var(--line);color:var(--gold2);font-size:14px;transition:transform .35s cubic-bezier(.2,.9,.3,1.2);max-width:92vw;text-align:center}
-#toast.show{transform:translate(-50%,0)}
+#toast:not(.show){opacity:0;visibility:hidden;transition:transform .35s,opacity .3s,visibility 0s .35s}#toast.show{transform:translate(-50%,0)}
 .hapt{position:fixed;left:-300px;top:0;opacity:0;pointer-events:none}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:45}
 </style>
@@ -453,11 +459,11 @@ body.land #zBottom{left:50%;right:0;bottom:8px}body.land #zAr{font-size:24px!imp
 <script src="data/quiz.js"></script>
 <script type="module" src="app.js"></script>
 <style>
-html{background:#0b1d1a}html:has(body.light){background:#f4efe3}
-@media (display-mode: standalone){body{position:fixed!important;left:0;right:0;top:env(safe-area-inset-top,0px);bottom:0;height:auto!important;transform:translateZ(0)}}
-body.rh-sa{position:fixed!important;left:0;right:0;top:env(safe-area-inset-top,0px);bottom:0;height:auto!important;transform:translateZ(0)}
-#insHint{position:fixed;left:12px;right:12px;bottom:calc(var(--sab,0px) + 84px);z-index:60;background:rgba(14,38,34,.97);border:1px solid rgba(231,194,122,.45);border-radius:20px;padding:14px 16px 12px;box-shadow:0 18px 50px rgba(0,0,0,.5);color:#f7f2e8;font:15px/1.45 Outfit,system-ui,sans-serif;transform:translateY(20px);opacity:0;transition:.35s;max-width:520px;margin:0 auto}
-#insHint.on{transform:none;opacity:1}
+html{background:#0b1d1a}html:has(body.light){background:#f4efe3}html:has(body.light.rh-sa){background:#1f2a24}
+@media (display-mode: standalone){body{--sat:0px;position:fixed!important;left:0;right:0;top:env(safe-area-inset-top,0px);bottom:0;height:auto!important;transform:translateZ(0)}}
+body.rh-sa{--sat:0px;position:fixed!important;left:0;right:0;top:env(safe-area-inset-top,0px);bottom:0;height:auto!important;transform:translateZ(0)}
+#insHint{position:fixed;left:12px;right:12px;top:calc(var(--sat,0px) + 64px);z-index:25;background:rgba(14,38,34,.97);border:1px solid rgba(231,194,122,.45);border-radius:20px;padding:14px 16px 12px;box-shadow:0 18px 50px rgba(0,0,0,.5);color:#f7f2e8;font:15px/1.45 Outfit,system-ui,sans-serif;transform:translateY(-20px);opacity:0;transition:.35s;max-width:520px;margin:0 auto}
+#insHint.on{transform:none;opacity:1}body:has(#vZikir:not(.on)) #insHint{display:none}
 #insHint b{display:block;font-size:17px;color:#f2d59a;margin-bottom:4px}
 #insHint p{margin:0 0 6px;opacity:.9}
 #insHint .r{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
@@ -477,12 +483,12 @@ body.light #insHint{background:rgba(250,246,236,.98);color:#1f2a27;border-color:
  function txt(){
   if(ios){if(/CriOS/.test(ua))return 'Adres çubuğunun sağındaki <b style="display:inline;font-size:inherit">Paylaş</b> düğmesine dokun, sonra “Ana Ekrana Ekle”yi seç.';
    if(/FxiOS|EdgiOS/.test(ua))return 'Tarayıcının menüsünden <b style="display:inline;font-size:inherit">Paylaş</b>’a, sonra “Ana Ekrana Ekle”ye dokun.';
-   return 'Alttaki <b style="display:inline;font-size:inherit">Paylaş</b> düğmesine (yukarı oklu kare) dokun, sonra “Ana Ekrana Ekle”yi seç.'}
-  if(bip)return 'Aşağıdaki düğmeyle Rahle telefonuna uygulama olarak eklenir.';
+   return '<b style="display:inline;font-size:inherit">Paylaş</b> düğmesine (yukarı oklu kare; görünmüyorsa önce ⋯ düğmesine) dokun, sonra “Ana Ekrana Ekle”yi seç.'}
+  if(bip)return 'Aşağıdaki düğmeyle Rahle '+(and?'telefonuna':'bilgisayarına')+' uygulama olarak eklenir.';
   return 'Sağ üstteki <b style="display:inline;font-size:inherit">⋮</b> menüsüne dokun, sonra “Ana ekrana ekle” ya da “Uygulamayı yükle”yi seç.'}
  var el=null;
  function show(){if(!(ios||and||bip))return;if(!el){el=document.createElement('div');el.id='insHint';document.body.appendChild(el)}
-  el.innerHTML='<b>Rahle’yi ana ekrana ekle</b><p>Tam ekran açılır, internetsiz de çalışır ve kayıtların bu telefonda kalıcı olur.</p><p>'+txt()+'</p><p style="opacity:.7;font-size:13px">Ekledikten sonra Rahle’yi hep ana ekrandaki simgeden aç.</p><div class="r"><button class="n" data-k="x">Sonra</button>'+(bip?'<button class="y" data-k="i">Ana ekrana ekle</button>':'<button class="y" data-k="x">Tamam</button>')+'</div>';
+  var mob=ios||and;el.innerHTML='<b>'+(mob?'Rahle’yi ana ekrana ekle':'Rahle’yi uygulama olarak yükle')+'</b><p>'+(mob?'Tam ekran açılır, ':'Kendi penceresinde açılır, ')+'internetsiz de çalışır ve kayıtların bu cihazda kalıcı olur.</p><p>'+txt()+'</p><p style="opacity:.7;font-size:13px">'+(mob?'Ekledikten sonra Rahle’yi hep ana ekrandaki simgeden aç.':'Yükledikten sonra Rahle’yi uygulama simgesinden aç.')+'</p><div class="r"><button class="n" data-k="x">Sonra</button>'+(bip?'<button class="y" data-k="i">'+(mob?'Ana ekrana ekle':'Yükle')+'</button>':'<button class="y" data-k="x">Tamam</button>')+'</div>';
   requestAnimationFrame(function(){el.classList.add('on')})}
  function hide(){if(el){el.classList.remove('on');setTimeout(function(){el&&el.remove();el=null},400)}try{localStorage.setItem(K,String(Date.now()))}catch(e){}}
  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#insHint button');if(!b)return;if(b.dataset.k==='i'&&bip){bip.prompt();bip.userChoice.finally(function(){bip=null;hide()})}else hide()});
