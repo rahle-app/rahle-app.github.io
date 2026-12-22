@@ -1,5 +1,5 @@
 // Rahle — İbadet: namaz vakitleri, kıble, Ramazan imsakiyesi ve oruç takibi, kaza namazı, namaz sonrası tesbihat
-// Vakitler adhan kütüphanesinin (MIT) "Turkey" yöntemiyle hesaplanır: Diyanet'in açıları (imsak 18°, yatsı 17°) ve temkin süreleri.
+// Kıble hesabı: adhan kütüphanesi (MIT). Namaz vakitleri: aşağıdaki vakitDk.
 import * as A from './lib/adhan.js';
 let C=null;const TZ='Europe/Istanbul';
 const VN=[['imsak','İmsak'],['gunes','Güneş'],['ogle','Öğle'],['ikindi','İkindi'],['aksam','Akşam'],['yatsi','Yatsı']];
@@ -12,10 +12,29 @@ function load(src,key){if(window[key])return Promise.resolve();return new Promis
 const pad=n=>String(n).padStart(2,'0');
 const keep=f=>{const p=document.querySelector('#sheet .pn'),y=p?p.scrollTop:0;f();if(p)p.scrollTop=y};
 const hm=d=>{if(!d)return'--:--';const f=new Intl.DateTimeFormat('tr-TR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:C.S.ib.city&&C.S.ib.city.gps?undefined:TZ});return f.format(d)};
-function times(date){const c=st().city;if(!c)return null;const p=A.CalculationMethod.Turkey();
- // tarih: seçilen günün öğlesi (Türkiye saati)
- const d=new Date(date.getTime());const t=new A.PrayerTimes(new A.Coordinates(c.lat,c.lon),d,p);
- return{imsak:t.fajr,gunes:t.sunrise,ogle:t.dhuhr,ikindi:t.asr,aksam:t.maghrib,yatsi:t.isha}}
+// Vakit hesabı: Diyanet'in yayımladığı tablolarla karşılaştırılarak kuruldu. İmsak -18°, yatsı -17°; temkin: güneş -7, öğle +5, ikindi +4 (asr-ı evvel), akşam +7 dk.
+// Güneşin konumu o günün 0:00 (UT) değeriyle alınır (Meeus). İl merkezlerinde Diyanet'in tablosuna uyan hesap noktası kullanılır.
+const IL_NOKTA={"Adana":[36.986,35.32],"Adıyaman":[37.754,38.267],"Afyonkarahisar":[38.751,30.533],"Ağrı":[39.716,43.035],"Aksaray":[38.366,34.024],"Amasya":[40.652,35.822],"Ankara":[39.937,32.843],"Antalya":[36.878,30.672],"Ardahan":[41.114,42.696],"Artvin":[41.173,41.808],"Aydın":[37.854,27.836],"Balıkesir":[39.638,27.869],"Bartın":[41.63,32.324],"Batman":[37.874,41.097],"Bayburt":[40.256,40.218],"Bilecik":[40.143,29.977],"Bingöl":[38.883,40.481],"Bitlis":[38.399,42.098],"Bolu":[40.732,31.586],"Burdur":[37.717,30.272],"Bursa":[40.181,29.05],"Çanakkale":[40.144,26.396],"Çankırı":[40.594,33.61],"Çorum":[40.553,34.944],"Denizli":[37.774,29.073],"Diyarbakır":[37.914,40.212],"Düzce":[40.834,31.156],"Edirne":[41.676,26.537],"Elazığ":[38.667,39.202],"Erzincan":[39.739,39.485],"Erzurum":[39.899,41.263],"Eskişehir":[39.768,30.508],"Gaziantep":[37.062,37.364],"Giresun":[40.918,38.376],"Gümüşhane":[40.46,39.467],"Hakkari":[37.571,43.727],"Hatay":[36.2,36.148],"Iğdır":[39.916,44.036],"Isparta":[37.758,30.542],"İstanbul":[41.011,28.968],"İzmir":[38.425,27.132],"Kahramanmaraş":[37.576,36.923],"Karabük":[41.19,32.602],"Karaman":[37.181,33.209],"Kars":[40.598,43.081],"Kastamonu":[41.378,33.772],"Kayseri":[38.722,35.48],"Kırıkkale":[39.838,33.498],"Kırklareli":[41.731,27.212],"Kırşehir":[39.141,34.151],"Kilis":[36.715,37.102],"Kocaeli":[40.758,29.921],"Konya":[37.865,32.482],"Kütahya":[39.414,29.968],"Malatya":[38.342,38.308],"Manisa":[38.613,27.42],"Mardin":[37.312,40.732],"Mersin":[36.791,34.62],"Muğla":[37.209,28.346],"Muş":[38.732,41.48],"Nevşehir":[38.619,34.706],"Niğde":[37.962,34.668],"Ordu":[40.978,37.865],"Osmaniye":[37.068,36.239],"Rize":[41.02,40.506],"Sakarya":[40.774,30.412],"Samsun":[41.286,36.32],"Siirt":[37.928,41.93],"Sinop":[42.026,35.145],"Sivas":[39.749,37.011],"Şanlıurfa":[37.155,38.781],"Şırnak":[37.514,42.449],"Tekirdağ":[40.973,27.506],"Tokat":[40.309,36.547],"Trabzon":[40.999,39.686],"Tunceli":[39.098,39.538],"Uşak":[38.67,29.397],"Van":[38.495,43.378],"Yalova":[40.655,29.253],"Yozgat":[39.815,34.794],"Zonguldak":[41.454,31.774]};
+// 45. enlemin ötesi: Din İşleri Yüksek Kurulu 10.06.2009/61. Kışın yatsı -16°; yazın akşam-yatsı arası gecenin altıda biri, imsak bundan 10 dk uzun; geçiş güneşin en derin noktasına göre yumuşatılır.
+const YW=[[17,0],[18,.02],[19,.04],[20,.08],[21,.14],[22,.22],[23,.33],[24,.48],[25,.68],[26,.92],[26.6,1]],IW=[[17,0],[18,.02],[19,.04],[20,.07],[21,.11],[22,.18],[23,.26],[24,.36],[25,.5],[26,.69],[27,.87],[28,1]];
+const araDeg=(T,x)=>{if(x<=T[0][0])return T[0][1];for(let i=1;i<T.length;i++)if(x<=T[i][0]){const [a,b]=T[i-1],[c,d]=T[i];return b+(d-b)*(x-a)/(c-a)}return 1};
+export function vakitDk(iso,lat,lon){const r=Math.PI/180,j=Date.parse(iso+'T00:00:00Z')/864e5+2440587.5,T=(j-2451545)/36525;
+ const L=280.46646+36000.76983*T+.0003032*T*T,M=(357.52911+35999.05029*T-.0001537*T*T)*r,Cc=(1.914602-.004817*T)*Math.sin(M)+(.019993-.000101*T)*Math.sin(2*M)+.000289*Math.sin(3*M);
+ const om=(125.04-1934.136*T)*r,la=(L+Cc-.00569-.00478*Math.sin(om))*r,e=(23.4392911-.0130042*T+.00256*Math.cos(om))*r;
+ const ra=Math.atan2(Math.cos(e)*Math.sin(la),Math.cos(la))/r,de=Math.asin(Math.sin(e)*Math.sin(la)),g=280.46061837+360.98564736629*(j-2451545)+.000387933*T*T-.00478*Math.sin(om)*Math.cos(e);
+ const eot=((((g-180-ra+180)%360)+360)%360-180)*4,ogle=720-4*lon-eot;
+ const el=Math.max(-62,Math.min(62,lat)),p=el*r,H=a=>{const c=(Math.sin(a*r)-Math.sin(p)*Math.sin(de))/(Math.cos(p)*Math.cos(de));return Math.abs(c)>1?null:Math.acos(c)/r*4};
+ const h0=H(-.8333),gunes=ogle-h0-7,aksam=ogle+h0+7,h18=H(-18),kuzey=Math.abs(el)>44,bati=lat>=43.25&&lon>-12&&lon<23||lat>37.5&&lat<43.25&&lon>6.5&&lon<19;
+ let imsak=h18===null?null:ogle-h18,h=H(kuzey||bati?-16:-17),yatsi=h===null?null:ogle+h;
+ if(kuzey){const gece=1440-2*h0,dip=90-Math.abs(el)-(el>0?1:-1)*de/r,gun=Math.max(0,Math.min(1,1-(Math.abs(el)-45)/3.2))*.75;
+  const kar=(W,t,yaz)=>{if(t===null)return yaz;let w=araDeg(W,dip);w+=(1-w)*gun;return yaz+(t-h0-7-yaz)*w};
+  yatsi=aksam+kar(YW,h,gece/6);imsak=gunes-kar(IW,h18,gece/6+(Math.abs(el)<58?10:8))}
+ return{imsak,gunes,ogle:ogle+5,ikindi:ogle+H(Math.atan(1/(1+Math.tan(Math.abs(p-de))))/r)+4,aksam,yatsi}}
+function times(date){const c=st().city;if(!c)return null;const k=!c.gps&&IL_NOKTA[c.n]||[c.lat,c.lon];
+ const iso=c.gps?`${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}`:new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(date);
+ const T=vakitDk(iso,k[0],k[1]),b=Date.parse(iso+'T00:00:00Z'),o={};for(const a in T)o[a]=new Date(b+Math.round(T[a])*6e4);return o}
+// Yurt dışında tablonun Diyanet takviminden ayrılabileceği yerler için uyarı
+const uzak=c=>!c||!c.gps||Math.abs(c.lat)<=44?'':Math.abs(c.lat)>62?'Bu kadar kuzeyde (ya da güneyde) hesaplanan vakitler güvenilir değildir; Diyanet’in bulunduğun şehir için yayımladığı takvime bak.':'Bulunduğun enlemde ilkbahar ve yazın imsak ve yatsı, Diyanet’in takviminden 15 dakikaya kadar farklı olabilir. Oruçta Diyanet’in bulunduğun şehir için yayımladığı imsakiyeye bak.';
 function dayAt(iso){return new Date(iso+'T12:00:00+03:00')}
 function todayISO(){const p=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());return p}
 function addDays(iso,n){const d=dayAt(iso);d.setUTCDate(d.getUTCDate()+n);return new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(d)}
@@ -34,7 +53,7 @@ export async function openIbadet(ctx){C=ctx;ensure();const box=document.getEleme
 function render(){rDay=todayISO();const box=document.getElementById('ibBox'),c=st().city,esc=C.esc;
  const tiles=[['kible','Kıble Pusulası','Kâbe yönünü bul','ق'],['imsakiye','Ramazan ve Oruç','İmsakiye, oruç takibi','ر'],['kaza','Kaza Namazlarım','Kalan kaza sayıları','ك'],['tesbihat','Namaz Sonrası Tesbihat','Adım adım, sayaçlı','س'],['hatim','Hatim Planı','Günlük sayfa hedefi','خ'],['vakit','Vakit Namazları','Hangi namazda ne okunur','و'],['aylik','Aylık Vakitler','30 günlük tablo','ت']];
  box.innerHTML=`<div class="ttl"><div><h1>İbadet</h1><p>${new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric',weekday:'long',timeZone:TZ})}</p></div><button class="chip" id="ibCity">${c?esc(c.n):'Şehir seç'} ▾</button></div>
-  ${c?`<div class="card ibnow"><div class="ibn-l"><small id="ibNx"></small><b id="ibCd"></b></div><div class="ibgrid" id="ibGrid"></div><p class="mut sm" style="margin:8px 0 0">Vakitler Diyanet'in hesaplama yöntemiyle cihazda hesaplanır; Diyanet takviminden 1-2 dakika farklı olabilir.${c.gps?' Saatler cihazının saat dilimine göredir.':''}</p></div>`
+  ${c?`<div class="card ibnow"><div class="ibn-l"><small id="ibNx"></small><b id="ibCd"></b></div><div class="ibgrid" id="ibGrid"></div><p class="mut sm" style="margin:8px 0 0">Vakitler Diyanet'in hesaplama yöntemiyle cihazda hesaplanır; ${c.gps?'bulunduğun ilçenin Diyanet takviminden birkaç dakika farklı olabilir. Saatler cihazının saat dilimine göredir.':'il merkezinin Diyanet takviminden en çok 1 dakika farklı olabilir. İlçelerin vakti birkaç dakika farklıdır; ilçedeysen şehir listesinden konumunu kullanmayı seç.'} ${uzak(c)}</p></div>`
   :`<div class="card" style="text-align:center"><p style="margin-top:0">Namaz vakitlerini görmek için şehrini seç.</p><button class="btn" id="ibCity2">Şehir seç</button></div>`}
   <div class="tiles" style="margin-top:14px">${tiles.map(([k,t,s,g])=>`<button class="tile" data-ib="${k}"><span class="gl">${g}</span><span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div>`;
  box.onclick=e=>{const t=e.target;if(t.closest('#ibCity')||t.closest('#ibCity2')){citySheet();return}const b=t.closest('[data-ib]');if(!b)return;const k=b.dataset.ib;
@@ -83,7 +102,7 @@ function kibleSheet(){const c=st().city;if(!c){citySheet(kibleSheet);return}cons
 
 function aylikSheet(){const c=st().city;if(!c){citySheet(aylikSheet);return}const t0=todayISO();let rows='';
  for(let i=0;i<30;i++){const iso=addDays(t0,i),T=times(dayAt(iso));rows+=`<tr class="${i===0?'on':''}"><td>${trDate(iso,{weekday:'short'})}</td>${VN.map(([k])=>`<td>${hm(T[k])}</td>`).join('')}</tr>`}
- C.openSheet(`${C.head('Aylık Vakitler')}<p class="mut sm" style="margin-top:0">${C.esc(c.n)}</p><div class="tblw"><table class="vt"><tr><th>Tarih</th>${VN.map(([,n])=>`<th>${n}</th>`).join('')}</tr>${rows}</table></div>`,true)}
+ C.openSheet(`${C.head('Aylık Vakitler')}<p class="mut sm" style="margin-top:0">${C.esc(c.n)}${uzak(c)?'. '+uzak(c):''}</p><div class="tblw"><table class="vt"><tr><th>Tarih</th>${VN.map(([,n])=>`<th>${n}</th>`).join('')}</tr>${rows}</table></div>`,true)}
 
 function imsakiyeSheet(){const c=st().city,o=st().oruc,t0=todayISO();let rows='';const R=RAMAZAN;
  const kzO=()=>Object.values(o).filter(v=>v===2).length+(st().orucKaza||0)-(st().orucKazaTut||0),kaza=kzO();
@@ -95,10 +114,11 @@ function imsakiyeSheet(){const c=st().city,o=st().oruc,t0=todayISO();let rows=''
   ${c?'':'<p class="mut">İmsak ve iftar saatleri için önce İbadet ekranından şehrini seç.</p>'}
   ${dLeft>0?'<p class="mut sm" style="margin-bottom:0">Her günün orucunu o gün gelince işaretleyebilirsin.</p>':''}<div class="sec">İmsakiye ${c?'· '+C.esc(c.n):''}</div>
   <div class="tblw"><table class="vt im"><tr><th>Gün</th><th>İmsak (sahur sonu)</th><th>İftar</th><th>Oruç</th></tr>${rows}</table></div>
+  ${uzak(c)?`<p class="sm" style="color:var(--gold2)">${uzak(c)}</p>`:''}
   <p class="mut sm">Tarihler Diyanet İşleri Başkanlığı 2027 dinî günler takvimine göredir: Ramazan ${trDate(R.start)}–${trDate(addDays(R.start,R.days-1))}, Kadir Gecesi ${trDate(R.kadir)} akşamı, Ramazan Bayramı ${trDate(R.bayram)}.</p>
   <div class="sec">Kaza orucu</div><div class="card"><div class="tog"><div>Kalan kaza orucu<small>“Tutamadım” işaretlenen günler + eklediklerin</small></div><b id="okK" style="font-size:22px;color:var(--gold2)">${Math.max(0,kaza)}</b></div>
    <div class="row" style="gap:8px;margin-top:10px"><input type="number" id="okN" min="1" inputmode="numeric" placeholder="Geçmişten kaç gün?"><button class="btn g" id="okE" style="flex:0 0 90px">Ekle</button></div><button class="btn" id="okT" style="margin-top:8px">1 kaza orucu tuttum</button></div>
-  <p class="mut sm">Hasta, yolcu, hamile ve emziren kişiler oruç tutmayabilir; tutamadıkları günleri sonra kaza ederler. Ramazan orucunu meşru bir mazeret olmadan bilerek bozmak, kazayla birlikte kefareti de gerektirir.</p>`,true,b=>{
+  <p class="mut sm">Hasta, yolcu, hamile ve emziren kişiler oruç tutmayabilir; tutamadıkları günleri sonra kaza ederler. Kadınlar âdet ve lohusalık günlerinde oruç tutmaz, bu günleri sonra kaza eder. Çok yaşlı ya da iyileşme umudu olmayan hasta olduğu için oruç tutamayan ve kaza da edemeyecek olan kişi her gün için fidye verir. Ramazan orucunu meşru bir mazeret olmadan bilerek bozmak, kazayla birlikte kefareti de gerektirir.</p>`,true,b=>{
   b.addEventListener('click',e=>{const d=e.target.closest('[data-od]');if(d){if(d.disabled)return;const k=d.dataset.od;o[k]=((o[k]||0)+1)%3;if(!o[k])delete o[k];C.save();d.className='ost s'+(o[k]||0);d.textContent=['Seç','Tuttum','Tutamadım'][o[k]||0];b.querySelector('#okK').textContent=Math.max(0,kzO());return}
    if(e.target.id==='okE'){const n=parseInt(b.querySelector('#okN').value||'0');if(!(n>0)){C.toast('Bir sayı gir');return}if(n>0){st().orucKaza=(st().orucKaza||0)+n;C.save();keep(imsakiyeSheet)}return}
    if(e.target.id==='okT'){if(kzO()<=0){C.toast('Kaza orucun görünmüyor');return}st().orucKazaTut=(st().orucKazaTut||0)+1;C.save();C.toast('Allah kabul etsin');keep(imsakiyeSheet)}})})}
@@ -108,9 +128,9 @@ function kazaSheet(){const K=st().kaza,tot=KZ.reduce((a,[k])=>a+(K[k]||0),0);
  C.openSheet(`${C.head('Kaza Namazlarım')}
   <div class="card" style="text-align:center"><b style="font-size:30px;color:var(--gold2)">${C.fmt(tot)}</b><p class="mut sm" style="margin:2px 0 0">toplam kaza namazı</p></div>
   <div class="card" style="margin-top:12px;padding:4px 14px">${KZ.map(([k,n])=>`<div class="tog"><div>${n}${k==='vitir'?'<small>Vacip (Hanefi)</small>':'<small>Farzı</small>'}</div><div class="row" style="gap:8px;align-items:center"><button class="kzb" data-kz="${k}" data-d="1">＋</button><b style="min-width:44px;text-align:center;font-size:18px">${C.fmt(K[k]||0)}</b><button class="kzb on" data-kz="${k}" data-d="-1">Kıldım</button></div></div>`).join('')}</div>
-  <div class="sec">Hesapla</div><div class="card"><p class="mut sm" style="margin-top:0">Kılınmamış namaz süresini yaklaşık olarak gir; her vakte (vitir dahil) eklenir.</p>
+  <div class="sec">Hesapla</div><div class="card"><p class="mut sm" style="margin-top:0">Kılınmamış namaz süresini yaklaşık olarak gir; her vakte (vitir dahil) eklenir. Kadınlar âdet ve lohusalık günlerini bu süreden düşer; o günlerin namazı kaza edilmez.</p>
    <div class="row" style="gap:8px"><input type="number" id="kzN" min="1" inputmode="numeric" placeholder="Sayı"><select id="kzU" style="flex:0 0 110px"><option value="1">gün</option><option value="30">ay</option><option value="354">yıl</option></select><button class="btn" id="kzAdd" style="flex:0 0 90px">Ekle</button></div></div>
-  <div class="sec">Bilgi</div><div class="card mn" style="line-height:1.65">Hanefi mezhebine göre vaktinde kılınamayan farz namazlar ve vitir kaza edilir; sünnetler kaza edilmez (sabah namazının sünneti, farzıyla birlikte aynı gün öğleden önce kılınabilir). Kaza namazı, güneş doğarken, tam tepedeyken ve batarken (kerahat vakitleri) kılınmaz. Çok sayıda kaza namazı olan kişi, “Kazaya kalan ilk sabah namazının farzını kılmaya” gibi niyet eder.</div>`,true,b=>{
+  <div class="sec">Bilgi</div><div class="card mn" style="line-height:1.65">Hanefi mezhebine göre vaktinde kılınamayan farz namazlar ve vitir kaza edilir; sünnetler kaza edilmez (sabah namazının sünneti, farzıyla birlikte aynı gün öğleden önce kılınabilir). Kaza namazı üç vakitte kılınmaz (kerahat vakitleri): güneş doğduktan sonraki 40-50 dakika, öğle vaktinden önceki yaklaşık 10 dakika ve güneş batmadan önceki 40-50 dakika. Çok sayıda kaza namazı olan kişi, “Kazaya kalan ilk sabah namazının farzını kılmaya” gibi niyet eder.</div>`,true,b=>{
   b.addEventListener('click',e=>{const t=e.target,z=t.closest('[data-kz]');if(z){const k=z.dataset.kz,d=+z.dataset.d;if(d<0&&!(K[k]>0)){C.toast(`${KZ.find(x=>x[0]===k)[1]} için kaza namazın görünmüyor`);return}st().kzV=1;K[k]=Math.max(0,(K[k]||0)+d);if(d<0)C.toast('Allah kabul etsin');C.save();keep(kazaSheet);return}
    if(t.id==='kzAdd'){const n=parseInt(b.querySelector('#kzN').value),u=+b.querySelector('#kzU').value;if(!(n>0)){C.toast('Bir sayı gir');return}const add=n*u;C.ask(`Her vakte ${C.fmt(add)} kaza eklensin mi?`,()=>{st().kzV=1;KZ.forEach(([k])=>K[k]=(K[k]||0)+add);C.save();kazaSheet()})}})})}
 

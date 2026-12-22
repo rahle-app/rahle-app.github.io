@@ -493,11 +493,12 @@ function ezberSheet(){const list=READS.filter(r=>r.quran&&r.cat==='Namaz Sureler
 
 
 /* ---- Hadisler: HadeethEnc.com Türkçe sürümü uygulamanın içinde; metinler kaynaktaki gibi, değiştirilmeden gösterilir ---- */
-let HDp=null;function loadHadis(){return HDp||(HDp=new Promise((res,rej)=>{if(window.ZK_HADIS)return res(window.ZK_HADIS);const sc=document.createElement('script');sc.src='data/hadis.js';sc.onload=()=>window.ZK_HADIS?res(window.ZK_HADIS):rej();sc.onerror=()=>{HDp=null;rej()};document.head.appendChild(sc)}))}
+let HDp=null;const hYukle=(src,ad)=>new Promise((res,rej)=>{if(window[ad])return res();const sc=document.createElement('script');sc.src=src;sc.onload=()=>window[ad]?res():rej();sc.onerror=rej;document.head.appendChild(sc)});
+function loadHadis(){return HDp||(HDp=Promise.all([hYukle('data/hadis.js','ZK_HADIS'),hYukle('data/hadis_not.js','ZK_HNOT')]).then(()=>window.ZK_HADIS,e=>{HDp=null;throw e}))}
 const hNorm=s=>String(s||'').toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’'`´-]/g,'');
 let HIDX=null;const HSRC='HadeethEnc.com — Tercüme Edilmiş Nebevî Hadisler Ansiklopedisi';
 async function hadisSheet(q='',cat=0,lim=30,only){
- if(!window.ZK_HADIS){openSheet(`${head('Hadisler')}<p class="mut">Hadisler yükleniyor…</p>`,true);try{await loadHadis()}catch(e){openSheet(`${head('Hadisler')}<p class="mut">Hadisler yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.</p><button class="btn" id="hRetry">Tekrar dene</button>`,true,b=>b.querySelector('#hRetry').onclick=()=>hadisSheet(q,cat));return}}
+ if(!window.ZK_HADIS||!window.ZK_HNOT){openSheet(`${head('Hadisler')}<p class="mut">Hadisler yükleniyor…</p>`,true);try{await loadHadis()}catch(e){openSheet(`${head('Hadisler')}<p class="mut">Hadisler yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.</p><button class="btn" id="hRetry">Tekrar dene</button>`,true,b=>b.querySelector('#hRetry').onclick=()=>hadisSheet(q,cat));return}}
  const HD=window.ZK_HADIS;if(!HIDX)HIDX=HD.h.map(h=>hNorm(h[1]+' '+h[3]+' '+h[7]));
  const tops=HD.cats.filter(c=>!c[2]),subs=cat?HD.cats.filter(c=>c[2]===cat):[];const ct=HD.cats.find(c=>c[0]===cat);
  const words=hNorm(q).split(/\s+/).filter(Boolean);
@@ -507,23 +508,19 @@ async function hadisSheet(q='',cat=0,lim=30,only){
   ${subs.length?`<div class="chips" style="flex-wrap:wrap;margin:4px 0">${subs.map(c=>`<button class="chip" data-hc="${c[0]}">${esc(c[1])}</button>`).join('')}</div>`:''}
   ${ct&&ct[2]?`<p class="sm" style="color:var(--gold2);margin:6px 0">${esc(ct[1])}</p>`:''}
   <div id="hRes"><p class="mut sm" style="margin:6px 0 10px">${fmt(res.length)} hadis · Kaynak: ${HSRC}, Türkçe sürüm ${HD.version}</p>
-  <div style="display:flex;flex-direction:column;gap:10px">${res.slice(0,lim).map(ix=>{const h=HD.h[ix];return`<div class="zk" data-h="${ix}"><div class="n" style="white-space:normal;line-height:1.45">${esc(h[1])}</div><div class="m">${esc(h[6])} · ${esc(h[7])}</div></div>`}).join('')||'<p class="mut">Sonuç yok. Başka bir kelimeyle dene.</p>'}</div>
+  <div style="display:flex;flex-direction:column;gap:10px">${res.slice(0,lim).map(ix=>{const h=HD.h[ix];return`<div class="zk" data-h="${ix}"><div class="n" style="white-space:normal;line-height:1.45">${esc(h[1])}</div><div class="m">${esc(h[6])} · ${esc(h[7])}${(window.ZK_HNOT||{})[h[0]]?' · <b style="color:var(--gold2)">Rahle’nin notu var</b>':''}</div></div>`}).join('')||'<p class="mut">Sonuç yok. Başka bir kelimeyle dene.</p>'}</div>
   ${res.length>lim?`<button class="btn g" id="hMore" style="margin-top:12px">Daha fazla göster (${fmt(res.length-lim)} kaldı)</button>`:''}</div>
-  <p class="mut sm" style="margin-top:16px">Hadis metinleri, açıklamaları ve faydaları HadeethEnc.com'un Türkçe tercümesinden değiştirilmeden alınmıştır. Tercümeyle ilgili görüşünü kaynağa iletebilirsin: hadeethenc.com</p>`,true,b=>{
+  <p class="mut sm" style="margin-top:16px">Hadis metinleri, açıklamaları ve faydaları HadeethEnc.com'un Türkçe tercümesinden değiştirilmeden alınmıştır. Metin, Arapçasından ya da Diyanet kitaplarındaki anlatımdan (Hanefî mezhebi) ayrılıyorsa altında “Rahle’nin notu” vardır. Tercümeyle ilgili görüşünü kaynağa iletebilirsin: hadeethenc.com</p>`,true,b=>{
   const inp=b.querySelector('#hQ');let tm;inp.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>hadisSheet(inp.value,cat,lim,1),400)});
   b.addEventListener('click',e=>{const c=e.target.closest('[data-hc]');if(c){hadisSheet(inp.value,+c.dataset.hc);return}
    if(e.target.id==='hMore'){const k=dKeep();hadisSheet(inp.value,cat,lim+30);k();return}
    const r=e.target.closest('[data-h]');if(!r)return;hadisDetail(+r.dataset.h,dBack(()=>hadisSheet(inp.value,cat,lim)))})})}
-/* Tercümedeki ravi adı Arapça metinle uyuşmayan hadisler. Kaynak metne dokunulmaz (HadeethEnc şartı); not ayrı gösterilir */
-const HNOT={1751:'Arapça metinde bu hadisi anlatan Ümmü Atiyye’dir. Tercümenin sonunda iki yerde yanlışlıkla “Ümmü Seleme” yazılmış.',
- 4180:'Arapça metinde bu hadisi anlatan Ebû Saîd el-Hudrî’dir. Tercümenin ortasında yanlışlıkla “Ebu Mûsâ” yazılmış.',
- 5517:'Arapça metinde bu hadisi rivayet eden Ebû Eyyûb’dur. Tercümede yanlışlıkla “Ebû Hureyre” yazılmış.',
- 6265:'Arapça metinde bu hadisi rivayet eden Ebü’d-Derdâ’dır. Tercümede yanlışlıkla “Ebû Hureyre” yazılmış.',
- 10950:'Arapça metinde bu hadisi rivayet eden Ebû Ümâme’dir. Tercümede yanlışlıkla “Ebû Hureyre” yazılmış.'};
+/* Hadis notları (data/hadis_not.js): tercüme ya da açıklama, Arapça metinden veya Diyanet'in anlatımından ayrılıyorsa. Kaynak metne dokunulmaz (HadeethEnc şartı) */
+const hNot=h=>{if(!window.ZK_HNOT)return'<p class="mut sm" style="margin:10px 0 0">Rahle’nin bu hadisle ilgili notu olabilir ama yüklenemedi. İnternet bağlantını kontrol edip yeniden aç.</p>';const n=window.ZK_HNOT[h[0]];if(!n)return'';const l=n.length>1?`<ul style="margin:4px 0 0;padding-left:18px">${n.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:' '+esc(n[0]);return`<div class="sm" data-hnot style="margin:10px 0 0;padding:8px 12px;border:1px solid var(--line);border-radius:12px;line-height:1.55"><b>Rahle’nin notu:</b>${l}</div>`};
 function hadisDetail(ix,onBack){const HD=window.ZK_HADIS,h=HD.h[ix];const ben=h[5]?h[5].split('\n').filter(Boolean):[];
  openSheet(`${head('Hadis',!!onBack)}<div class="card arb ar" style="font-size:24px;line-height:1.9;text-align:right;direction:rtl">${esc(h[2])}</div>
     <div class="sec">Türkçe</div><div class="mn" style="line-height:1.65">${esc(h[3])}</div>
-    ${HNOT[h[0]]?`<p class="sm" style="margin:10px 0 0;padding:8px 12px;border:1px solid var(--line);border-radius:12px"><b>Rahle’nin notu:</b> ${esc(HNOT[h[0]])}</p>`:''}
+    ${hNot(h)}
     <p class="sm" style="color:var(--gold2);margin:10px 0 0">${esc(h[6])} · ${esc(h[7])}</p>
     ${h[4]?`<div class="sec">Açıklama</div><div class="mn" style="line-height:1.65">${esc(h[4])}</div>`:''}
     ${ben.length?`<div class="sec">Hadisten faydalar</div><ul style="padding-left:18px;line-height:1.6">${ben.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
@@ -567,11 +564,11 @@ function vakitSheet(vi){vi=vi||0;const [v,parts]=VAKIT[vi],tot=parts.reduce((a,p
  const zam=x=>`<div class="vstep z"><span>Zamm-ı sure${x?` <small>(${esc(x)})</small>`:''}</span><small>Fâtiha’dan sonra kısa bir sure ya da en az üç kısa ayet okunur. Birini seç:</small><div class="chips" style="flex-wrap:wrap;margin-top:6px">${ZAMM.map(id=>`<button class="chip" data-open="${id}">${esc(READS.find(r=>r.id===id).title.replace(' Suresi',''))}</button>`).join('')}</div></div>`;
  const html=`${head('Vakit Namazları')}<div class="chips" style="margin-bottom:10px">${VAKIT.map(([n],i)=>`<button class="chip ${i===vi?'on':''}" data-vi="${i}">${n}</button>`).join('')}</div>
   <div class="card"><b>${v} namazı · ${tot} rekât</b><div class="mut sm" style="margin-top:4px">${parts.map(p=>`${p[0]} ${p[1]}`).join(' · ')}</div>
-  ${v==='Cuma'?'<p class="sm mut" style="margin:6px 0 0">Cuma namazının farzı cemaatle kılınır. Türkiye’de ayrıca 4 rekât zuhr-i âhir ve 2 rekât vaktin sünneti kılınması yaygındır.</p>':''}</div>
+  ${v==='Cuma'?'<p class="sm mut" style="margin:6px 0 0">Cuma namazının farzı cemaatle kılınır. Türkiye’de ayrıca 4 rekât zuhr-i âhir ve 2 rekât vaktin sünneti kılınması yaygındır; Din İşleri Yüksek Kurulu’na göre cuma kılanın ayrıca zuhr-i âhir kılması gerekmez.</p>':''}</div>
   <div class="sec">Nasıl kılıyorsun?</div>
   <div class="seg" style="display:inline-flex;background:var(--card)">${v==='Cuma'?'':`<button data-vm="tek" class="${vMode==='tek'?'on':''}">Tek başına</button>`}<button data-vm="cem" class="${vMode==='cem'||v==='Cuma'?'on':''}">Cemaatle</button></div>
   ${vMode==='cem'||v==='Cuma'?`<div class="seg" style="display:inline-flex;background:var(--card);margin-left:6px"><button data-vr="cemaat" class="${vRole==='cemaat'?'on':''}">Cemaatteyim</button><button data-vr="imam" class="${vRole==='imam'?'on':''}">İmamım</button></div>
-   <p class="mut sm">Hanefi mezhebine göre: Cemaat, Sübhâneke’den sonra kıraat yapmaz; imamı dinler. Sabah, akşam ve yatsı farzlarının ilk iki rekâtında, cuma ve Ramazan’da cemaatle kılınan vitirde imam sesli, öğle ve ikindide gizli okur. Sünnet namazlar cemaatle kılınmaz; onlar tek başına kılınış şeklinde gösterilir.</p>`:''}
+   <p class="mut sm">Hanefi mezhebine göre: Cemaat, Sübhâneke’den sonra kıraat yapmaz; imamı dinler. Sabah, akşam ve yatsı farzlarının ilk iki rekâtında, cuma ve Ramazan’da cemaatle kılınan vitirde imam sesli, öğle ve ikindide gizli okur. Vakit namazlarının sünnetleri cemaatle kılınmaz; onlar tek başına kılınış şeklinde gösterilir. Teravih ise cemaatle kılınabilir.</p>`:''}
   ${parts.map(([pn,n,tp])=>{const m=v==='Cuma'&&tp==='CF'?'cem':vMode,isS=!(tp[0]==='F'||tp==='CF'||tp==='V3');
    return `<details class="acc" ${parts.length===1?'open':''}><summary>${esc(pn)} · ${n} rekât${m==='cem'&&!isS?' · cemaatle'+(tp==='V3'?' (Ramazan’da)':''):''}</summary><div class="bd2">${m==='cem'&&isS?'<p class="mut sm" style="margin-top:0">Sünnetler cemaatle kılınmaz; tek başına kılınır.</p>':''}${rakatlar(v,pn,n,tp,isS?'tek':m,vRole).map(b=>`<div class="vrek"><b>${b.h}</b><div class="vlist">${b.i.map(x=>x[0]==='t'?`<div class="vstep t">${esc(x[1])}</div>`:x[0]==='z'?zam(x[1]):chip(x[1],x[2],x[3])).join('')}</div></div>`).join('')}</div></details>`}).join('')}
   <p class="mut sm" style="margin-top:14px">Hanefi mezhebine göre anlatılmıştır. Erkek ve kadın arasındaki duruş farkları için “Namaz Kılınışı” bölümüne bak.</p>`;
@@ -665,7 +662,7 @@ function ibadetSummary(days){const ib=S.ib,h=S.kur&&S.kur.hatim;const rows=[];
  return `<div class="sec">İbadet</div><div class="card">${rows.length?rows.map(([a,b])=>`<div class="ibr"><b>${esc(a)}</b><span class="mut sm">${esc(b)}</span></div>`).join(''):'<p class="mut" style="margin:0">Henüz ibadet kaydı yok. İbadet sekmesindeki tesbihat, oruç, kaza ve hatim kayıtların burada görünür.</p>'}</div>`}
 $('#vProfil').addEventListener('click',e=>{if(e.target.id==='pSet')settingsSheet();const d=e.target.closest('[data-day]');if(d){repDay=d.dataset.day;renderProfil()}});
 $('#vProfil').addEventListener('change',e=>{if(e.target.id==='pName'){S.profile.name=e.target.value.trim().slice(0,40);save();renderProfil()}});
-const SURUM='v8.9';
+const SURUM='v9.0';
 function ekranBilgi(){try{const g=getComputedStyle(document.documentElement).getPropertyValue('--rhgap').trim()||'0px';return ` · ekran ${screen.width}×${screen.height} · pencere ${innerWidth}×${innerHeight} · alt telafi ${g}${document.body.classList.contains('rh-sa')?' · ana\u00a0ekran':''}`}catch(e){return ''}}
 function settingsSheet(){
  const r=()=>openSheet(`${head('Ayarlar')}
@@ -716,7 +713,7 @@ async function searchSheet(q){openSheet(`${head('Her yerde ara')}<input type="se
   const inp=b.querySelector('#gsQ'),R=b.querySelector('#gsR');let tm;if(!q)inp.focus();
   const run=async()=>{const w=nrm(inp.value.trim());if(w.length<2){R.innerHTML='<p class="mut sm">En az 2 harf yaz.</p>';return}R.innerHTML='<p class="mut">Aranıyor…</p>';
    const ld=(src,k)=>window[k]?Promise.resolve():new Promise(r=>{const sc=document.createElement('script');sc.src=src;sc.onload=r;sc.onerror=r;document.head.appendChild(sc)});
-   await Promise.all([ld('data/kuran_meta.js','ZK_KMETA'),ld('data/kuran_meal.js','ZK_KMEAL'),ld('data/hadis.js','ZK_HADIS')]);if(nrm(inp.value.trim())!==w)return;
+   await Promise.all([ld('data/kuran_meta.js','ZK_KMETA'),ld('data/kuran_meal.js','ZK_KMEAL'),ld('data/hadis.js','ZK_HADIS'),ld('data/hadis_not.js','ZK_HNOT')]);if(nrm(inp.value.trim())!==w)return;
    const G=[];const lim=12;
    {const KS=window.ZK_KMETA;if(KS){const r=KS.s.filter(s=>nrm(s[1]).includes(w)).slice(0,lim+1).map(s=>`<div class="zk" data-gq="${s[0]}:1"><div class="n">${esc(s[1])} Suresi</div><div class="m">${s[0]}. sure · ${s[3]} ayet</div></div>`);if(r.length)G.push(['Sureler',r])}}
    const ME=window.ZK_KMEAL,KM=window.ZK_KMETA;if(ME){const r=[];ME.forEach((sr,si)=>sr.forEach((t,ai)=>{if(r.length<=lim&&nrm(t).includes(w))r.push(`<div class="zk" data-gq="${si+1}:${ai+1}"><div class="n">${esc(KM.s[si][1])} ${si+1}:${ai+1}</div><div class="m" style="white-space:normal">${hlt(t,w)}</div></div>`)}));if(r.length)G.push(['Kur\'an (meal)',r])}
