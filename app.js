@@ -1,8 +1,8 @@
 import {SOUNDS,playTap,ac} from './ses.js';
 import {SAY,drawSay,ZRESET} from './gorsel.js';
 import {YOL2,drawYol2} from './tasarim2.js';
-import {openKuran,setKuranCtx,hatimSheet,openAyah} from './kuran.js';
-import {openIbadet} from './ibadet.js';
+import {openKuran,setKuranCtx,hatimSheet,openAyah,kurTam} from './kuran.js';
+import {openIbadet,ibTam} from './ibadet.js';
 import {namazFig,abdestFig} from './figures.js';
 // Rahle (eski adı Zikirmatik) — uygulama kodu
 const D=window.ZK_DATA,READS=window.ZK_READS,L=window.ZK_LEARN,QZ=window.ZK_QUIZ;
@@ -18,8 +18,8 @@ const defaults=()=>({profile:{name:'',goal:300},
  set:{vib:true,sk:'damla',vol:.8,wcyc:0,yolv:1,tes:'kehribar',say:'halka',world:'gece',wake:true,mode:'sayac',fs:30,yol:'hat'},
  custom:[],cur:{id:'istigfar',target:100,count:0,free:false,lap:0},st:{total:0,per:{},days:{},done:0,doneper:{}},
  xp:0,quiz:{best:{},played:0,correct:0},qd:{day:'',done:0,quizOk:0,reads:0,claimed:{}},elif:{best:0},cat:'Tümü',dcat:'Namaz Sureleri'});
-let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-const BOOT_T=(S&&S.cur&&S._t)||0; /* açılıştaki gerçek kayıt zamanı; açılışta yapılan otomatik kayıtlar karşılaştırmayı bozmasın */
+let S,SON=null;try{SON=localStorage.getItem(KEY);S=JSON.parse(SON)}catch(e){}
+const BOOT_T=(S&&S.cur&&S._t)||0;let BAS=BOOT_T; /* açılıştaki gerçek kayıt zamanı; açılışta yapılan otomatik kayıtlar karşılaştırmayı bozmasın */
 function norm(S){if(!S||!S.cur)return defaults();{const d=defaults();for(const k in d){if(S[k]==null)S[k]=d[k];else if(typeof d[k]==='object'&&!Array.isArray(d[k]))S[k]=Object.assign({},d[k],S[k])}
  if(S.set.world==='ates')S.set.world='gece';if(typeof S.set.sound==='boolean'){if(!S.set.sound)S.set.snd='off';delete S.set.sound}
  if(S.set.simple){S.set.mode='sayac';delete S.set.simple}
@@ -27,21 +27,59 @@ function norm(S){if(!S||!S.cur)return defaults();{const d=defaults();for(const k
  if(S.set.snd){if(S.set.snd==='off')S.set.sk='off';delete S.set.snd;delete S.set.lang;delete S.set.rate}
  if(S.set.mode==='tesbih')S.set.mode='sayac';if(S.set.yolv!==1){S.set.wcyc=0;S.set.yolv=1}if(!YOL2[S.set.yol])S.set.yol='hat';if(!SAY[S.set.say])S.set.say='halka';if(S.set.sk!=='off'&&!SOUNDS[S.set.sk])S.set.sk='damla';if(S.set.wcyc==null)S.set.wcyc=33}return S}
 S=norm(S);
+/* ---- v8.8: aynı cihazda iki pencere. SON: kayıtta en son görülen metin; TABAN: o kaydın içeriği. Kaydı başka pencere değiştirmişse
+   yalnızca bu pencerenin TABAN'dan sonraki değişikliği eklenir: sayaçlar toplanır, listeler birleşir, öbür alanlarda bu penceredeki yeni değer geçerlidir. ---- */
+let TABAN=JSON.stringify(S),kurP=null; /* kurP: [bu pencerede açık sayfa, kayıttaki sayfa]; Kur'an okurken sayfa öbür pencereye göre değişmez */
+const TOPLA=/^(st|log|xp|cur\.count|qd\.(done|quizOk|reads)|quiz\.(played|correct)|ib\.(tb|kaza|orucKaza|orucKazaTut)|kur\.hatim\.log)(\.|$)/,ENCOK=/^(quiz|elif)\.best(\.|$)/;
+const jz=x=>JSON.stringify(x===undefined?null:x),nesne=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+function ucYol(b,t,m,y){if(TOPLA.test(y)&&[b,t,m].every(x=>x==null||typeof x==='number')){const v=Math.max(0,(t||0)+(m||0)-(b||0));return v||m!=null?v:undefined}
+ if(t==null&&nesne(b)&&nesne(m)&&TOPLA.test(y))t=/^log\.[^.]+$/.test(y)?{z:{},r:{},m:{},l:{},q:[0,0],e:[0,0]}:{};
+ const jb=jz(b),jt=jz(t),jm=jz(m);if(jm===jb)return t;if(jt===jb)return m;
+ if(Array.isArray(t)&&Array.isArray(m)){b=Array.isArray(b)?b:[];if(TOPLA.test(y))return m.map((x,i)=>ucYol(b[i],t[i],x,y));
+  const a=x=>x&&x.id!=null?'#'+x.id:jz(x),B=new Map(b.map(x=>[a(x),jz(x)])),M=new Map(m.map(x=>[a(x),x])),T=new Set(t.map(a));
+  return [...m.filter(x=>!T.has(a(x))&&B.get(a(x))!==jz(x)),...t.filter(x=>M.has(a(x))||!B.has(a(x))).map(x=>{const n=M.get(a(x));return n&&jz(n)!==B.get(a(x))?n:x})]}
+ if(nesne(t)&&nesne(m)){b=nesne(b)?b:{};if(y==='cur'){if(t.id!==m.id)return m;if(b.id!==m.id)b={}}
+  if(y==='qd'){if(t.day!==m.day)return t.day>m.day?t:m;if(b.day!==m.day)b={}}
+  const r={};for(const k of new Set([...Object.keys(t),...Object.keys(m)])){const v=ucYol(b[k],t[k],m[k],y?y+'.'+k:k);if(v!==undefined)r[k]=v}return r}
+ if(ENCOK.test(y)&&typeof t==='number'&&typeof m==='number')return Math.max(t,m);return m}
+function yerine(d,s){for(const k of Object.keys(d))if(!(k in s))delete d[k];for(const k of Object.keys(s)){if(nesne(d[k])&&nesne(s[k]))yerine(d[k],s[k]);else if(Array.isArray(d[k])&&Array.isArray(s[k]))d[k].splice(0,d[k].length,...s[k]);else d[k]=s[k]}} /* açık pencereler aynı nesneleri tuttuğu için yerinde değiştirilir */
+function metin(){if(kurP&&S.kur&&S.kur.p===kurP[0]){S.kur.p=kurP[1];const j=JSON.stringify(S);S.kur.p=kurP[0];return j}kurP=null;return JSON.stringify(S)}
+/* Kayıttaki _y: pencerelerin yazma sırası; _s: silme ya da geri yüklemeyle başlayan dönem. İki pencere aynı anda yazarsa sonra yazan önce yazanı görmez;
+   gelen kayıtta bu pencerenin son yazdıkları yoksa GEC'teki değişiklikler yeniden eklenir. */
+const BEN=Math.random().toString(36).slice(2,8);let yz=0,GEC=[],yazildi=true;
+function birlestir(bekleyen,yazarken){let js,t;try{js=localStorage.getItem(KEY);if(!js||js===SON)return false;t=JSON.parse(js)}catch(e){return false}if(!t||!t.cur||!t.st)return false;
+ if(!t._v&&S._v){SON=js;if(!yazarken)save();return false} /* güncellemeden önce açılmış eski sürüm sekmesi: bütün kaydı eski hâliyle yazar, alınmaz */
+ t=norm(t);BAS=Math.max(BAS,t._t||0);const y=Array.isArray(t._y)?t._y:[],s=t._s,bu=y.find(x=>x[0]===BEN),gorulen=bu?bu[1]:y.length<12?0:yz;
+ const kat=(bj,mj)=>{const b=JSON.parse(bj),m=JSON.parse(mj);for(const [k,f] of [['kur',kurTam],['ib',ibTam]])if(b[k]||t[k]||m[k])[b,t,m].forEach(f);return ucYol(b,t,m,'')};
+ let eksik=false;if((s||'')===(S._s||'')){for(const g of GEC)if(g.n>gorulen){t=kat(g.b,g.w);eksik=true}}else GEC=[];
+ const taban=TABAN,once=metin();SON=js;for(const [k,f] of [['kur',kurTam],['ib',ibTam]])if(S[k]||t[k])f(t);TABAN=JSON.stringify(t);
+ const v=bekleyen?kat(taban,once):JSON.parse(TABAN);v._t=Math.max(S._t||0,t._t||0);v._y=y;if(s)v._s=s;else delete v._s;
+ const p=S.kur&&S.kur.p;yerine(S,v);if(curView==='vKuran'&&p&&S.kur&&p!==S.kur.p){kurP=[p,S.kur.p];S.kur.p=p}else kurP=null;
+ if(bekleyen||eksik){const I=info();if(!I.free&&S.cur.count>I.target)S.cur.count=I.target;S.cur.lap=Math.min(S.cur.lap||0,Math.floor(S.cur.count/100))}
+ if(eksik&&!yazarken&&!saveT)save();return true}
+function yaz(zorla){if(zorla){try{SON=localStorage.getItem(KEY)}catch(e){}GEC=[];S._s=BEN+Date.now().toString(36);S._y=[]}else if(birlestir(true,true))tazele();
+ S._v=88;S._t=Math.max(Date.now(),(S._t||0)+1);S._y=[[BEN,++yz],...(Array.isArray(S._y)?S._y:[]).filter(x=>x[0]!==BEN)].slice(0,12);const js=metin();
+ try{localStorage.setItem(KEY,js);GEC=[...GEC,{n:yz,b:TABAN,w:js}].slice(-6);SON=TABAN=js;yazildi=true}catch(e){yazildi=false}idbPut(js)}
+function tazele(){try{applyTheme();if(curView==='vZikir'){modArayuz(S.set.mode);yolLast=null;yolSync(false);return}
+  if($('#sheet').classList.contains('open')||$('#ov').classList.contains('show')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))return;
+  if(curView==='vProfil')renderProfil();else if(curView==='vIbadet')openIbadet(ICTX())}catch(e){}}
+const digerPencere=()=>{if(birlestir(!!saveT||!yazildi))tazele()};
+addEventListener('storage',e=>{if(e.key===KEY)digerPencere()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)digerPencere()});addEventListener('focus',digerPencere);addEventListener('pageshow',digerPencere);
 /* ---- Kalıcı kayıt: localStorage + IndexedDB yedeği + (oturum açık sahipte) Claude hesabına eşitleme ---- */
 const IDB={p:null,open(){if(this.p)return this.p;this.p=new Promise(r=>{try{const q=indexedDB.open('rahle',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null);q.onblocked=()=>r(null)}catch(e){r(null)}});return this.p}};
 function idbPut(js){IDB.open().then(d=>{if(!d)return;try{d.transaction('kv','readwrite').objectStore('kv').put(js,'state')}catch(e){}})}
 function idbGet(){return IDB.open().then(d=>new Promise(r=>{if(!d)return r(null);try{const q=d.transaction('kv').objectStore('kv').get('state');q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)}catch(e){r(null)}}))}
 const CL={doc:null,ready:false,busy:false,again:false,t:null,last:0};
 function cloudQ(now){if(!CL.ready||!CL.doc||!S._t)return;clearTimeout(CL.t);const w=()=>{if(CL.busy){CL.again=true;return}if(CL.last===S._t)return;CL.busy=true;const t=S._t;CL.doc.set({t,s:JSON.stringify(S)}).then(()=>{CL.last=t}).catch(()=>{}).finally(()=>{CL.busy=false;if(CL.again){CL.again=false;w()}})};now?w():CL.t=setTimeout(w,4000)}
-let saveT;const save=now=>{clearTimeout(saveT);const f=()=>{saveT=null;S._t=Date.now();const js=JSON.stringify(S);try{localStorage.setItem(KEY,js)}catch(e){}idbPut(js);cloudQ(now)};now?f():saveT=setTimeout(f,250)};
-const flush=()=>{if(saveT){clearTimeout(saveT);saveT=null;S._t=Date.now();const js=JSON.stringify(S);try{localStorage.setItem(KEY,js)}catch(e){}idbPut(js)}cloudQ(true)};
+let saveT;const save=(now,zorla)=>{clearTimeout(saveT);const f=()=>{saveT=null;yaz(zorla);cloudQ(now)};now?f():saveT=setTimeout(f,250)};
+const flush=()=>{if(saveT){clearTimeout(saveT);saveT=null;yaz()}cloudQ(true)};
 addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});
 addEventListener('pointerdown',function pp(){removeEventListener('pointerdown',pp);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}});
-function adopt(o){o=norm(o);let ok=false;try{const js=JSON.stringify(o);localStorage.setItem(KEY,js);ok=localStorage.getItem(KEY)===js;idbPut(js)}catch(e){}
+function adopt(o){o=norm(o);o._v=88;o._s=BEN+Date.now().toString(36);let ok=false;try{const js=JSON.stringify(o);localStorage.setItem(KEY,js);ok=localStorage.getItem(KEY)===js;idbPut(js)}catch(e){}
  if(ok&&sessionStorage.getItem('rh_ad')!==String(o._t)){try{sessionStorage.setItem('rh_ad',String(o._t))}catch(e){}clearTimeout(saveT);saveT=null;CL.ready=false;location.reload();return}
  for(const k of Object.keys(S))delete S[k];Object.assign(S,o);try{applyTheme()}catch(e){}try{showView(curView)}catch(e){}}
 async function syncStart(){
- try{const ij=await idbGet();if(ij){const o=JSON.parse(ij);if(o&&o.cur&&(o._t||0)>BOOT_T){adopt(o);return}}}catch(e){}
+ try{const ij=await idbGet();if(ij){const o=JSON.parse(ij);digerPencere();if(o&&o.cur&&(o._t||0)>BAS&&(o._v||!S._v)){adopt(o);return}}}catch(e){}
  try{if(!(window.claude&&typeof claude.use==='function'))return;const db=await claude.use('db');if(!db)return;const us=await claude.use('user');const id=us&&await us.id();if(!id)return;
   const doc=db.doc('data/users/'+id+'/rahle');const sn=await doc.get();CL.doc=doc;
   if(sn.exists){const d=sn.data()||{};CL.last=d.t||0;if(d.s&&(d.t||0)>BOOT_T){const o=JSON.parse(d.s);if(o&&o.cur){CL.ready=true;adopt(o);return}}CL.ready=true}
@@ -56,13 +94,14 @@ const zName=z=>z.label&&z.label!==z.name?`${z.name}`:z.name;
 /* ================= YARDIMCILAR ================= */
 let toastT;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),2300)}
 const sheet=$('#sheet');let sheetStack=[];
-function openSheet(html,full=false,onBind){const ob=$('#sheetBody'),nb=ob.cloneNode(false);ob.replaceWith(nb);nb.innerHTML=html;sheet.classList.toggle('full',full);sheet.classList.add('open');sheet.querySelector('.pn').scrollTop=0;onBind&&onBind($('#sheetBody'))}
+function openSheet(html,full=false,onBind){const ob=$('#sheetBody'),nb=ob.cloneNode(false);ob.replaceWith(nb);nb.innerHTML=html;{const pn=sheet.querySelector('.pn');pn.classList.remove('drag');pn.style.transform=''}sheet.classList.toggle('full',full);sheet.classList.add('open');sheet.querySelector('.pn').scrollTop=0;onBind&&onBind($('#sheetBody'))}
 function closeSheet(){const ae=document.activeElement;if(ae&&sheet.contains(ae)&&ae.blur)ae.blur();sheet.classList.remove('open');sheetStack=[];stopAudio()}
 sheet.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeSheet()});
 /* v8.7: pencereyi aşağı kaydırarak kapatma (tutamaktan/başlıktan ya da içerik en üstteyken) */
 (()=>{const pn=sheet.querySelector('.pn');let y0=null,x0=0,dy=0,on=false,hd=false,t0=0;
  const ok=t=>{if(t.closest('input,textarea,select,[contenteditable],.tbtap'))return false;if(t.closest('.grab,.shead'))return true;const ae=document.activeElement;if(ae&&pn.contains(ae)&&ae.matches('input,textarea,select,[contenteditable]'))return false;if(pn.scrollTop>0)return false;for(let e=t;e&&e!==pn;e=e.parentElement){if(e.scrollTop>0)return false}return true};
- pn.addEventListener('touchstart',e=>{if(e.touches.length!==1||!sheet.classList.contains('open')||!ok(e.target)){y0=null;return}y0=e.touches[0].clientY;x0=e.touches[0].clientX;dy=0;on=false;hd=!!e.target.closest('.grab,.shead');t0=Date.now()},{passive:true});
+ const birak=()=>{y0=null;on=false;pn.classList.remove('drag');pn.style.transform=''};
+ pn.addEventListener('touchstart',e=>{if(e.touches.length!==1||!sheet.classList.contains('open')||!ok(e.target)){birak();return}y0=e.touches[0].clientY;x0=e.touches[0].clientX;dy=0;on=false;hd=!!e.target.closest('.grab,.shead');t0=Date.now()},{passive:true});
  pn.addEventListener('touchmove',e=>{if(y0===null)return;if(hd&&e.cancelable)e.preventDefault();const t=e.touches[0],d=t.clientY-y0,dx=t.clientX-x0;
   if(!on){if(d>10&&d>Math.abs(dx)*1.5&&(pn.scrollTop<=0||hd)){on=true;pn.classList.add('drag')}else{if(Math.abs(dx)>10||d<-10)y0=null;return}}
   dy=Math.max(0,d);pn.style.transform=`translateY(${dy}px)`;if(e.cancelable)e.preventDefault()},{passive:false});
@@ -132,8 +171,8 @@ function step(){
  vis.onStep(big);if(S.set.mode==='yol')yolSync(true);
  const today=S.st.days[dayKey()];
  if(!I.free&&c>=I.target){S.st.done++;S.st.doneper[I.z.id]=(S.st.doneper[I.z.id]||0)+1;qdToday().done++;addXP(20);
-  setTimeout(()=>{if(S.cur.id!==I.z.id||S.cur.count<I.target)return;buzz([30,80,30,80,60]);if(S.set.sk!=='off')playTap(S.set.sk,S.set.vol,true,0);confetti();showDone()},900)}
- if(I.free&&!lapPending&&journey().idx>=100){lapPending=true;setTimeout(()=>{toast(`${fmt(c)} oldu, yolculuk yeniden başlıyor`);fadeSnap(()=>{S.cur.lap++;lapPending=false;save()})},900)}
+  setTimeout(()=>{if(S.cur.id!==I.z.id||S.cur.count<I.target||curView!=='vZikir')return;buzz([30,80,30,80,60]);if(S.set.sk!=='off')playTap(S.set.sk,S.set.vol,true,0);confetti();showDone()},900)}
+ if(I.free&&!lapPending&&journey().idx>=100){lapPending=true;setTimeout(()=>{toast(`${fmt(c)} oldu, yolculuk yeniden başlıyor`);fadeSnap(()=>{if(journey().idx>=100)S.cur.lap++;lapPending=false;save()})},900)}
  hud(true);checkQuests();save()}
 function undo(){const I0=info();if(S.cur.count<=0){toast('Sayaç zaten sıfırda');return}if(lapPending)return;
  if(I0.free&&journey().idx<=0&&S.cur.lap>0){S.cur.lap--}
@@ -215,8 +254,8 @@ function yolState(){const c=S.set.wcyc||0,st=Math.max(0,YKEYS.indexOf(S.set.yol)
  if(!c)return{key:YKEYS[st],f:J.N?idx/J.N:0,n:idx};
  const seg=idx>0?Math.floor((idx-1)/c):0,f=(idx-seg*c)/c;return{key:YKEYS[(st+seg)%YKEYS.length],f,n:idx-seg*c}}
 function yolSync(announce){if(S.set.mode!=='yol'){yolLast=null;return}const k=yolState().key;if(announce&&yolLast&&k!==yolLast)toast(YOL2[k].n);yolLast=k}
-async function setMode(m){if(m!=='yol'&&m!=='sayac')m='sayac';S.set.mode=m;save();$('#vZikir').dataset.mode=m;$$('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
- vis.resize();hud();yolLast=null;yolSync(false)}
+function modArayuz(m){$('#vZikir').dataset.mode=m;$$('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));vis.resize();hud()}
+async function setMode(m){if(m!=='yol'&&m!=='sayac')m='sayac';S.set.mode=m;save();modArayuz(m);yolLast=null;yolSync(false)}
 $('#modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
 
 // dokunma: her dokunuş yalnızca 1 sayar; sayaçtaki SIFIR düğmesi sıfırlar
@@ -225,7 +264,9 @@ tap.addEventListener('pointerdown',e=>{e.preventDefault();if(e.isPrimary===false
  if(S.set.mode==='sayac'&&ZRESET.on){const r=tap.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,hit=Math.max(26,ZRESET.r*2.6);
   if(Math.hypot(x-ZRESET.x,y-(ZRESET.y+8))<hit){buzz(10);ask('Sayaç sıfırlansın mı? Çektiklerin istatistiklerde kalır.',resetCount);return}}
  const now=performance.now();if(now-lastStep<60)return;lastStep=now;step()});
+let tabla=false;addEventListener('keydown',e=>{if(e.key==='Tab')tabla=true},true);addEventListener('pointerdown',()=>{tabla=false},true); /* düğme Tab ile mi seçildi (fareyle tıklanan düğmeden sonra boşluk yine sayar) */
 document.addEventListener('keydown',e=>{if(curView!=='vZikir'||sheet.classList.contains('open')||$('#ov').classList.contains('show'))return;
+ const ae=document.activeElement;if((e.code==='Space'||e.code==='Enter')&&tabla&&ae&&ae.matches('button,a,[role=button]')&&!ae.matches('#tabs [data-v=vZikir]'))return; /* klavyeyle seçilmiş düğme: basmak düğmeyi çalıştırır */
  if(e.code==='Space'||e.code==='Enter'){e.preventDefault();step()}else if(e.code==='Backspace'){e.preventDefault();undo()}});
 $('#bUndo').onclick=undo;
 $('#bReset').onclick=()=>{ask('Sayaç sıfırlansın mı? Çektiklerin istatistiklerde kalır.',resetCount);ovKilit()};
@@ -610,7 +651,7 @@ function ibadetSummary(days){const ib=S.ib,h=S.kur&&S.kur.hatim;const rows=[];
  return `<div class="sec">İbadet</div><div class="card">${rows.length?rows.map(([a,b])=>`<div class="ibr"><b>${esc(a)}</b><span class="mut sm">${esc(b)}</span></div>`).join(''):'<p class="mut" style="margin:0">Henüz ibadet kaydı yok. İbadet sekmesindeki tesbihat, oruç, kaza ve hatim kayıtların burada görünür.</p>'}</div>`}
 $('#vProfil').addEventListener('click',e=>{if(e.target.id==='pSet')settingsSheet();const d=e.target.closest('[data-day]');if(d){repDay=d.dataset.day;renderProfil()}});
 $('#vProfil').addEventListener('change',e=>{if(e.target.id==='pName'){S.profile.name=e.target.value.trim().slice(0,40);save();renderProfil()}});
-const SURUM='v8.7';
+const SURUM='v8.8';
 function ekranBilgi(){try{const g=getComputedStyle(document.documentElement).getPropertyValue('--rhgap').trim()||'0px';return ` · ekran ${screen.width}×${screen.height} · pencere ${innerWidth}×${innerHeight} · alt telafi ${g}${document.body.classList.contains('rh-sa')?' · ana\u00a0ekran':''}`}catch(e){return ''}}
 function settingsSheet(){
  const r=()=>openSheet(`${head('Ayarlar')}
@@ -626,7 +667,7 @@ function settingsSheet(){
    <textarea id="sImp" placeholder="ya da yedek kodunu buraya yapıştır" style="margin-top:8px;min-height:70px"></textarea><button class="btn g" id="sImpB" style="margin-top:8px">Koddan geri yükle</button></div>
   <button class="btn r" id="sWipe" style="margin-top:16px">Tüm verileri sil</button>
   <p class="mut" style="text-align:center;font-size:11.5px;margin:18px 0 0;opacity:.8">Rahle ${SURUM}${ekranBilgi()}</p>`,true,b=>{
-  const fi=b.querySelector('#bkIn');if(fi)fi.addEventListener('change',()=>{const f=fi.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{let o=JSON.parse(rd.result);if(o&&o.data)o=o.data;if(!o.st||!o.cur)throw 0;ask('Mevcut veriler bu yedekle değiştirilsin mi?',()=>{S=Object.assign(defaults(),o);save(true);location.reload()})}catch(err){toast('Yedek dosyası okunamadı')}};rd.readAsText(f)});
+  const fi=b.querySelector('#bkIn');if(fi)fi.addEventListener('change',()=>{const f=fi.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{let o=JSON.parse(rd.result);if(o&&o.data)o=o.data;if(!o.st||!o.cur)throw 0;ask('Mevcut veriler bu yedekle değiştirilsin mi?',()=>{S=Object.assign(defaults(),o);save(true,true);location.reload()})}catch(err){toast('Yedek dosyası okunamadı')}};rd.readAsText(f)});
   b.addEventListener('click',e=>{const t=e.target;
    if(t.id==='sDes'){designSheet('sayac',settingsSheet);return}
    const s=t.closest('[data-sw]');if(s){S.set[s.dataset.sw]=!S.set[s.dataset.sw];save();s.classList.toggle('on',!!S.set[s.dataset.sw]);return}
@@ -634,13 +675,13 @@ function settingsSheet(){
    const th=t.closest('[data-th]');if(th){S.set.theme=th.dataset.th;save();applyTheme();b.querySelectorAll('[data-th]').forEach(x=>x.classList.toggle('on',x===th));return}
    if(t.id==='bkFile'){const bl=new Blob([JSON.stringify({app:'Rahle',v:1,date:new Date().toISOString(),data:S})],{type:'application/json'}),u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=`Rahle_yedek_${dayKey()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Yedek dosyası indiriliyor');return}
    if(t.id==='sExp'){const j=JSON.stringify(S);(navigator.clipboard?.writeText(j)||Promise.reject()).then(()=>toast('Yedek panoya kopyalandı')).catch(()=>{$('#sImp').value=j;$('#sImp').select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(ok){$('#sImp').value='';toast('Yedek panoya kopyalandı')}else toast('Kopyalanamadı. Kod aşağıdaki kutuda; seçip kopyala')})}
-   if(t.id==='sImpB'){if(!$('#sImp').value.trim()){toast('Önce yedek kodunu kutuya yapıştır');return}try{let o=JSON.parse($('#sImp').value);if(o&&o.data)o=o.data;if(!o.st||!o.cur)throw 0;ask('Mevcut veriler bu yedekle değiştirilsin mi?',()=>{S=Object.assign(defaults(),o);save(true);location.reload()})}catch(err){toast('Yedek okunamadı')}}
-   if(t.id==='sWipe')ask("Zikir sayıların, Kur'an'da kaldığın yer, notların, hatim planın, oruç ve kaza kayıtların, kendi zikirlerin ve ayarların silinsin mi? Geri alınamaz.",()=>{S=defaults();save(true);location.reload()})})});
+   if(t.id==='sImpB'){if(!$('#sImp').value.trim()){toast('Önce yedek kodunu kutuya yapıştır');return}try{let o=JSON.parse($('#sImp').value);if(o&&o.data)o=o.data;if(!o.st||!o.cur)throw 0;ask('Mevcut veriler bu yedekle değiştirilsin mi?',()=>{S=Object.assign(defaults(),o);save(true,true);location.reload()})}catch(err){toast('Yedek okunamadı')}}
+   if(t.id==='sWipe')ask("Zikir sayıların, Kur'an'da kaldığın yer, notların, hatim planın, oruç ve kaza kayıtların, kendi zikirlerin ve ayarların silinsin mi? Geri alınamaz.",()=>{S=defaults();save(true,true);location.reload()})})});
  r()}
 
 /* ================= SEKMELER ================= */
 let curView='vZikir';
-function showView(v){curView=v;$$('.view').forEach(x=>x.classList.toggle('on',x.id===v));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='vQuiz'&&b.dataset.v==='vOgren')));
+function showView(v){if(kurP&&v!==curView){if(S.kur&&S.kur.p===kurP[0])S.kur.p=kurP[1];kurP=null}curView=v;$$('.view').forEach(x=>x.classList.toggle('on',x.id===v));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='vQuiz'&&b.dataset.v==='vOgren')));
  if(v!=='vQuiz')clearInterval(qTimer);
  if(v==='vKuran')openKuran(KCTX());if(v==='vIbadet')openIbadet(ICTX());if(v==='vZikir'){vis.resize();hud()}if(v==='vDua')renderDua();if(v==='vOgren')renderOgren();if(v==='vProfil')renderProfil();if(v==='vQuiz')quizHome()}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){closeSheet();showView(b.dataset.v)}});
@@ -653,8 +694,10 @@ applyTheme();
 /* ================= GENEL ARAMA ================= */
 document.addEventListener('click',e=>{if(e.target.closest('[data-gsearch]'))searchSheet('')});
 const nrm=s=>String(s||'').toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’'`´ʼ-]/g,'');
-function hlt(t,w,max=150){t=String(t||'');const n=nrm(t),i=w?n.indexOf(w):-1;let st=Math.max(0,i-50);let x=t.slice(st,st+max);if(st>0)x='…'+x;if(st+max<t.length)x+='…';
- let h=esc(x);if(w&&i>=0){const n2=nrm(x),j=n2.indexOf(w);if(j>=0)h=esc(x.slice(0,j))+'<mark>'+esc(x.slice(j,j+w.length))+'</mark>'+esc(x.slice(j+w.length))}return h}
+function hlt(t,w,max=150){t=String(t||'');let n='';const yer=[];for(let k=0;k<t.length;k++){const c=nrm(t[k]);for(let j=0;j<c.length;j++)yer.push(k);n+=c} /* yer: sadeleşmiş harfin asıl metindeki yeri */
+ const i=w?n.indexOf(w):-1;if(i<0)return esc(t.slice(0,max))+(t.length>max?'…':'');
+ const a=yer[i],b=yer[i+w.length-1]+1,st=Math.max(0,a-50),en=Math.min(t.length,Math.max(st+max,b));
+ return (st>0?'…':'')+esc(t.slice(st,a))+'<mark>'+esc(t.slice(a,b))+'</mark>'+esc(t.slice(b,en))+(en<t.length?'…':'')}
 async function searchSheet(q){openSheet(`${head('Her yerde ara')}<input type="search" id="gsQ" value="${esc(q)}" placeholder="Ara: sabır, rahmet, anne, Yâsîn…" autocomplete="off"><div id="gsR"><p class="mut sm">Kur'an meali, hadisler, dualar ve sureler, zikirler ve Esmâü'l-Hüsnâ, dinî bilgiler, peygamberler ve sahabeler içinde arar.</p></div>`,true,b=>{
   const inp=b.querySelector('#gsQ'),R=b.querySelector('#gsR');let tm;if(!q)inp.focus();
   const run=async()=>{const w=nrm(inp.value.trim());if(w.length<2){R.innerHTML='<p class="mut sm">En az 2 harf yaz.</p>';return}R.innerHTML='<p class="mut">Aranıyor…</p>';

@@ -11,7 +11,8 @@ const loaded={};
 function load(src,key){if(window[key])return Promise.resolve();if(loaded[src])return loaded[src];
  return loaded[src]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=()=>window[key]?res():rej();s.onerror=()=>{delete loaded[src];rej()};document.head.appendChild(s)})}
 const st=()=>ctx.S.kur;
-function ensureState(){const S=ctx.S;S.kur=Object.assign({p:1,font:'kfgqpc',fs:30,lh:2.1,ok:false,mn:false,tfs:16,theme:'kagit',bm:[],mk:{},hatim:null,ortak:null},S.kur||{});if(!FONTS[S.kur.font])S.kur.font='kfgqpc'}
+export function kurTam(S){S.kur=Object.assign({p:1,font:'kfgqpc',fs:30,lh:2.1,ok:false,mn:false,tfs:16,theme:'kagit',bm:[],mk:{},hatim:null,ortak:null},S.kur||{});if(!FONTS[S.kur.font])S.kur.font='kfgqpc'}
+function ensureState(){kurTam(ctx.S)}
 // sayfa ve cüz hesapları
 const M=()=>window.ZK_KMETA;
 function pageOf(s,a){const pg=M().pg;let lo=0,hi=pg.length-1;while(lo<hi){const mid=(lo+hi+1)>>1;const [ps,pa]=pg[mid];if(ps<s||(ps===s&&pa<=a))lo=mid;else hi=mid-1}return lo+1}
