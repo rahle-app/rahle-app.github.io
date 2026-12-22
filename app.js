@@ -7,6 +7,9 @@ import {namazFig,abdestFig} from './figures.js';
 // Rahle (eski adı Zikirmatik) — uygulama kodu
 const D=window.ZK_DATA,READS=window.ZK_READS,L=window.ZK_LEARN,QZ=window.ZK_QUIZ;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const besVar=l=>l.replace(/[^\u0621-\u064A]/g,'').startsWith('\u0628\u0633\u0645');
+/* Surenin başındaki Besmele 1. ayete bitişmesin: ayrı satırda, küçük ve altın renkte */
+const besm=s=>{s=String(s??'');const i=s.indexOf('\n');return i>0&&besVar(s.slice(0,i))?`<span class="bsm">${esc(s.slice(0,i))}</span> ${esc(s.slice(i+1))}`:esc(s)};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('tr-TR');
 const dayKey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -86,6 +89,8 @@ async function syncStart(){
   else if(!(sn.metadata&&sn.metadata.fromCache))CL.ready=true;
   if(CL.ready){cloudQ(true);if(curView==='vProfil')renderProfil()}}catch(e){}}
 
+/* Secde kelimesinin üst çizgisi (U+06E4) bu yazı tiplerinde uzatma işareti gibi çıkıyor: çizilmez (Alak 19) */
+READS.forEach(r=>{r.ar=r.ar.replace(/\u06e4/g,'')});
 const READZ=READS.map(r=>({id:'r_'+r.id,cat:'Okumalar',name:r.title,ar:r.ar,mean:rSrc(r),def:r.rep||1,read:r}));
 const allZ=()=>[...D.zikirs,...S.custom,...READZ];
 const getZ=id=>allZ().find(z=>z.id===id)||D.seqs.find(z=>z.id===id);
@@ -192,11 +197,10 @@ function hud(pop){
  const okn=z.read?z.read.ok:(z.label&&z.ar?z.name:''),arT=z.ar||'',mean=z.read?z.read.mean:(z.mean||'');
  const has={ar:!!arT,tr:!!okn,mn:!!mean};let tx=S.set.txt||'ar';if(!has[tx])tx=has.ar?'ar':has.tr?'tr':'mn';
  const text=tx==='ar'?arT:tx==='tr'?okn:mean;
- ar.className=tx==='ar'?(z.read&&z.read.quran?'arq':'ar'):'tr';ar.textContent=text||z.name;
+ ar.className=tx==='ar'?(z.read&&z.read.quran?'arq':'ar'):'tr';if(tx==='ar'&&z.read)ar.innerHTML=besm(text);else ar.textContent=text||z.name;
  $$('#txSeg button').forEach(b=>{b.classList.toggle('on',b.dataset.tx===tx);b.style.display=has[b.dataset.tx]?'':'none'});$('#txSeg').style.display=(has.ar+has.tr+has.mn)>1?'':'none';
  $('#zNm').textContent=!text?'':(z.no?z.no+'. ':'')+(z.read?z.read.title:(tx==='ar'?z.name+(z.label&&z.label!==z.name?` · ${z.label}`:''):(z.label||z.name)));
  $('#zMn').textContent=(!z.read&&tx==='ar'&&mean.length<90)?mean:'';
- fitText();
  let cnt,frac;
  if(I.seq){$('#zStep').textContent=`${I.z.name} · ${I.stepIdx+1}/${I.z.steps.length} · toplam ${S.cur.count}/${I.target}`;
   const tk=tek1(I),sc=tk?S.cur.count:S.cur.count>=I.target?I.stepTarget:I.stepCount;cnt=`${sc}<small>/ ${tk?I.target:I.stepTarget}</small>`;frac=S.cur.count/I.target}
@@ -205,11 +209,12 @@ function hud(pop){
  const ce=$('#zCount');ce.innerHTML=cnt;if(pop){ce.classList.remove('pop');void ce.offsetWidth;ce.classList.add('pop');setTimeout(()=>ce.classList.remove('pop'),120)}
  $('#zBar i').style.width=Math.min(100,frac*100)+'%';vis.frac=frac;$('#vZikir').classList.toggle('own',S.set.mode==='sayac'&&!!SAY[S.set.say].own);
  $('#tgtLbl').textContent=I.seq?I.target:I.free?'∞':fmt(I.target);
- $('#hint').style.display=S.cur.count===0&&S.set.mode==='yol'?'block':'none'}
+ $('#hint').style.display=S.cur.count===0&&S.set.mode==='yol'?'block':'none';
+ fitText()}
 
 /* uzun metni kaydırmaya gerek kalmadan sığdır; dokunma alanına yer bırak */
 let fitKey='';
-function fitText(force){const el=$('#zAr');if(!el)return;const key=el.textContent+'|'+el.className+'|'+innerWidth+'|'+(window.VH?VH():innerHeight);if(!force&&key===fitKey)return;fitKey=key;
+function fitText(force){const el=$('#zAr');if(!el)return;if(!el.offsetParent){fitKey='';return}const key=el.textContent+'|'+el.className+'|'+innerWidth+'|'+(window.VH?VH():innerHeight);if(!force&&key===fitKey)return;fitKey=key;delete el.dataset.dar;
  const land=document.body.classList.contains('land');el.style.setProperty('font-size','14px','important');el.style.maxHeight='none';el.style.paddingBottom='';
  const er=el.getBoundingClientRect(),cr=$('#zCard').getBoundingClientRect(),zb=$('#zBottom').getBoundingClientRect(),chrome=Math.max(0,cr.bottom-er.bottom);
  const minStage=land?10:Math.max(170,(window.VH?VH():innerHeight)*.27),avail=zb.top-er.top-chrome-minStage;
@@ -217,7 +222,9 @@ function fitText(force){const el=$('#zAr');if(!el)return;const key=el.textConten
  const isAr=!el.classList.contains('tr'),n=el.textContent.length;
  let fs=isAr?(n<20?40:n<45?32:28):(n<30?24:20);const min=11;el.style.overflowY='hidden';el.style.maxHeight='none';
  const setF=()=>{el.style.setProperty('font-size',fs+'px','important');el.style.lineHeight=isAr?(fs<16?'1.75':'1.55'):'1.45'};setF();
- while(el.scrollHeight>maxH&&fs>min){fs-=fs>18?2:1;setF()}
+ const f0=fs,kucult=()=>{while(el.scrollHeight>maxH&&fs>min){fs-=fs>18?2:1;setF()}};kucult();
+ /* Besmele ayrı satırdayken sure sığmıyorsa (küçük ekran) aynı satıra alınır; altın rengi kalır */
+ if(el.scrollHeight>maxH&&el.querySelector('.bsm')){el.dataset.dar=1;fs=f0;setF();kucult()}
  if(el.scrollHeight>maxH){el.style.maxHeight=maxH+'px';el.style.overflowY='auto'}else{const ex=el.scrollHeight-el.clientHeight;if(ex>0){el.style.paddingBottom=ex+'px';el.style.overflowY='visible'}}}
 /* ================= SAYAÇ / YOLCULUK ÇİZİMİ ================= */
 const vis=(()=>{
@@ -237,11 +244,11 @@ const vis=(()=>{
    gT.restore();gT.strokeStyle='rgba(231,194,122,.35)';gT.lineWidth=1.5;gT.beginPath();gT.roundRect?gT.roundRect(x0+pad,top,pw,ph,20):gT.rect(x0+pad,top,pw,ph);gT.stroke();return}
   else{gS.setTransform(dpr,0,0,dpr,0,0);gS.clearRect(0,0,W,H);gS.translate(x0,0);const I=info();drawSay(gS,RW,H,top,bot,S.set.say,{count:I.seq&&!tek1(I)?(S.cur.count>=I.target?I.stepTarget:I.stepCount):S.cur.count,target:I.seq&&!tek1(I)?I.stepTarget:I.target,frac:api.frac||0,t,press,anim:I.seq&&!tek1(I)?(S.cur.count>=I.target?I.stepTarget:I.stepCount):anim})}}
  const api={frac:0,start(){size();anim=S.cur.count;loop()},onStep(){press=1;glow=1},snapBack(){},reset(){anim=0},restyle(){},resize:size};
- addEventListener('resize',()=>{fitText(true);size();layoutCheck()});try{const ro=new ResizeObserver(()=>{size();layoutCheck()});ro.observe($('#stage'));ro.observe($('#zTop'));ro.observe($('#zBottom'))}catch(e){}
+ addEventListener('resize',()=>{size();layoutCheck();fitText(true);size()});try{const ro=new ResizeObserver(()=>{size();layoutCheck()});ro.observe($('#stage'));ro.observe($('#zTop'));ro.observe($('#zBottom'))}catch(e){}
  return api})();
 // ilk açılışta pencere boyu oturana kadar açılış ekranı
 let splashDone=false;
-function layoutCheck(){const h=(window.VH?VH():innerHeight);document.body.classList.toggle('compact',h<640);document.body.classList.toggle('tiny',h<500);
+function layoutCheck(){const h=(window.VH?VH():innerHeight);const c=document.body.classList,o=c.contains('compact')+2*c.contains('tiny');c.toggle('compact',h<640);c.toggle('tiny',h<500);if(o!==c.contains('compact')+2*c.contains('tiny'))fitText(true);
  if(!splashDone&&(h>=420||innerWidth>h&&h>=260))hideSplash()}
 function hideSplash(){if(splashDone)return;splashDone=true;vis.resize();const sp=$('#splash');sp.classList.add('out');setTimeout(()=>sp.remove(),500)}
 setTimeout(hideSplash,2600);
@@ -373,13 +380,13 @@ function dBack(fn){const k=dKeep();return ()=>{fn();k()}}
 function readerSheet(id,back,mode){const r=READS.find(x=>x.id===id);if(!r)return;if(!mode){const LL=lg();LL.r[id]=(LL.r[id]||0)+1;save()}mode=mode||'oku';
  if(mode==='ezber'){const LL=lg();LL.m[id]=(LL.m[id]||0)+1;save()}
  S.fav=S.fav||[];const fav=S.fav.includes('r_'+r.id);
- let wi=0,vi=0;const words=r.ar.split('\n').map(l=>l.split(' ').map(w=>{if(/﴿/.test(w)){vi++;return `<span class="mut" style="font-size:.7em">${w}</span>`}const ix=wi++;return `<span class="word" data-w="${ix}" data-v="${r.quran?vi:Math.floor(ix/5)}">${w}</span>`}).join(' ')).join('<br>');
+ let wi=0,vi=0;const satir=r.ar.split('\n'),bs=satir.length>1&&besVar(satir[0]);const words=satir.map(l=>l.split(' ').map(w=>{if(/﴿/.test(w)){vi++;return `<span class="mut" style="font-size:.7em">${w}</span>`}const ix=wi++;return `<span class="word" data-w="${ix}" data-v="${r.quran?vi:Math.floor(ix/5)}">${w}</span>`}).join(' ')).map((l,i)=>i===0&&bs?`<span class="bsm">${l}</span>`:l+(i<satir.length-1?'<br>':'')).join('');
  openSheet(`${head(esc(r.title),!!back)}<div class="reader">
   <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px">
    <div class="seg" style="flex:0 0 auto;background:var(--card)"><button data-md="oku" class="${mode==='oku'?'on':''}">Oku</button><button data-md="ezber" class="${mode==='ezber'?'on':''}">Ezberle</button></div>
    <div class="seg" style="flex:0 0 auto;background:var(--card)"><button data-fs="-" aria-label="Yazıyı küçült">A−</button><button data-fs="+" aria-label="Yazıyı büyüt">A+</button></div></div>
   <p class="mut sm" style="margin:0 0 8px">${esc(rSrc(r))}${r.rep>1?' · '+r.rep+' kez okunması önerilir':''}</p>
-  ${mode==='oku'?`<div class="card"><div class="arb ${r.quran?'arq':'ar'}" style="font-size:${S.set.fs}px">${esc(r.ar)}</div></div>`
+  ${mode==='oku'?`<div class="card"><div class="arb ${r.quran?'arq':'ar'}" style="font-size:${S.set.fs}px">${besm(r.ar)}</div></div>`
    :`<div class="card"><div class="arb ${r.quran?'arq':'ar'}" style="font-size:${S.set.fs}px;line-height:2.2;direction:rtl">${words}</div></div>
      <p class="mut sm">Kelimelere dokunarak gizle ya da aç. Önce “Gizle”ye bas, sonra hatırladıkça “Sonraki kelime” ile kontrol et.</p>
      <div class="row"><button class="btn g" id="ezH">Gizle</button><button class="btn g" id="ezA">Hepsini aç</button></div>
@@ -507,9 +514,16 @@ async function hadisSheet(q='',cat=0,lim=30,only){
   b.addEventListener('click',e=>{const c=e.target.closest('[data-hc]');if(c){hadisSheet(inp.value,+c.dataset.hc);return}
    if(e.target.id==='hMore'){const k=dKeep();hadisSheet(inp.value,cat,lim+30);k();return}
    const r=e.target.closest('[data-h]');if(!r)return;hadisDetail(+r.dataset.h,dBack(()=>hadisSheet(inp.value,cat,lim)))})})}
+/* Tercümedeki ravi adı Arapça metinle uyuşmayan hadisler. Kaynak metne dokunulmaz (HadeethEnc şartı); not ayrı gösterilir */
+const HNOT={1751:'Arapça metinde bu hadisi anlatan Ümmü Atiyye’dir. Tercümenin sonunda iki yerde yanlışlıkla “Ümmü Seleme” yazılmış.',
+ 4180:'Arapça metinde bu hadisi anlatan Ebû Saîd el-Hudrî’dir. Tercümenin ortasında yanlışlıkla “Ebu Mûsâ” yazılmış.',
+ 5517:'Arapça metinde bu hadisi rivayet eden Ebû Eyyûb’dur. Tercümede yanlışlıkla “Ebû Hureyre” yazılmış.',
+ 6265:'Arapça metinde bu hadisi rivayet eden Ebü’d-Derdâ’dır. Tercümede yanlışlıkla “Ebû Hureyre” yazılmış.',
+ 10950:'Arapça metinde bu hadisi rivayet eden Ebû Ümâme’dir. Tercümede yanlışlıkla “Ebû Hureyre” yazılmış.'};
 function hadisDetail(ix,onBack){const HD=window.ZK_HADIS,h=HD.h[ix];const ben=h[5]?h[5].split('\n').filter(Boolean):[];
  openSheet(`${head('Hadis',!!onBack)}<div class="card arb ar" style="font-size:24px;line-height:1.9;text-align:right;direction:rtl">${esc(h[2])}</div>
     <div class="sec">Türkçe</div><div class="mn" style="line-height:1.65">${esc(h[3])}</div>
+    ${HNOT[h[0]]?`<p class="sm" style="margin:10px 0 0;padding:8px 12px;border:1px solid var(--line);border-radius:12px"><b>Rahle’nin notu:</b> ${esc(HNOT[h[0]])}</p>`:''}
     <p class="sm" style="color:var(--gold2);margin:10px 0 0">${esc(h[6])} · ${esc(h[7])}</p>
     ${h[4]?`<div class="sec">Açıklama</div><div class="mn" style="line-height:1.65">${esc(h[4])}</div>`:''}
     ${ben.length?`<div class="sec">Hadisten faydalar</div><ul style="padding-left:18px;line-height:1.6">${ben.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
@@ -528,7 +542,7 @@ function rakatlar(v,part,n,tp,mode,role){
  const niyet=tp==='V3'?'vitir namazını':`bugünkü ${v.toLocaleLowerCase('tr')} namazının ${ACC[part]}`;
  const R=(id,t,x)=>['r',id,t,x],T=t=>['t',t],Z=x=>['z',x];
  const out=[];
- for(let k=1;k<=n;k++){const it=[];const sesli=imam&&cehri&&k<=2;
+ for(let k=1;k<=n;k++){const it=[];const ses=cehri&&(k<=2||tp==='V3'),sesli=imam&&ses;
   if(k===1){it.push(T(`Niyet: “Niyet ettim Allah rızası için ${niyet} kılmaya${uy?', uydum hazır olan imama':''}.”`));
    if(imam)it.push(T('İmamet için ayrıca niyet şart değildir; arkasında kadınlar da namaz kılacaksa imamlığa da niyet edilir.'));
    it.push(T(imam?'İftitah tekbirini sesli alır: “Allâhu Ekber”.':uy?'İmam iftitah tekbirini aldıktan sonra sen de tekbir al.':'İftitah tekbiri: “Allâhu Ekber”.'));
@@ -537,7 +551,7 @@ function rakatlar(v,part,n,tp,mode,role){
   else if(k===3&&tp==='SG')it.push(T('Tekbirle ayağa kalk.'),R('subhaneke'),R('euzu','Eûzü-Besmele'));
   else it.push(T(uy?'İmamla birlikte tekbirle ayağa kalk.':imam?'Tekbiri sesli alarak ayağa kalk, gizlice Besmele çek.':'Tekbirle ayağa kalk, Besmele çek.'));
   const farzSon=(tp==='F4'||tp==='F3')&&k>=3;
-  if(uy){it.push(T(k<=2&&cehri?'İmam Fâtiha ve zamm-ı sureyi sesli okur; sen okumadan dinlersin.':'İmam kıraati gizli okur; sen okumadan sessizce beklersin.'));if(k<=2&&cehri)it.push(T('İmam Fâtiha’yı bitirince içinden “Âmin” de.'))}
+  if(uy){it.push(T(ses?'İmam Fâtiha ve zamm-ı sureyi sesli okur; sen okumadan dinlersin.':'İmam kıraati gizli okur; sen okumadan sessizce beklersin.'));if(ses)it.push(T('İmam Fâtiha’yı bitirince içinden “Âmin” de.'))}
   else{it.push(R('fatiha',null,imam?(sesli?'sesli':'gizli'):''));if(imam)it.push(T('Fâtiha’dan sonra “Âmin”i gizlice söyler.'));
    if(!farzSon)it.push(Z(imam?(sesli?'sesli':'gizli'):''));else it.push(T('Farzın bu rekâtında Fâtiha’dan sonra sure okunmaz.'))}
   if(tp==='V3'&&k===3)it.push(T(uy?'İmam tekbir alıp ellerini kaldırınca sen de kaldır, sonra bağla ve Kunut dualarını gizlice oku.':'Sureden sonra ellerini kulak hizasına (kadınlar omuz hizasına) kaldırıp tekbir al, tekrar bağla.'),R('kunut1'),R('kunut2'));
@@ -559,7 +573,7 @@ function vakitSheet(vi){vi=vi||0;const [v,parts]=VAKIT[vi],tot=parts.reduce((a,p
   ${vMode==='cem'||v==='Cuma'?`<div class="seg" style="display:inline-flex;background:var(--card);margin-left:6px"><button data-vr="cemaat" class="${vRole==='cemaat'?'on':''}">Cemaatteyim</button><button data-vr="imam" class="${vRole==='imam'?'on':''}">İmamım</button></div>
    <p class="mut sm">Hanefi mezhebine göre: Cemaat, Sübhâneke’den sonra kıraat yapmaz; imamı dinler. Sabah, akşam ve yatsı farzlarının ilk iki rekâtında, cuma ve Ramazan’da cemaatle kılınan vitirde imam sesli, öğle ve ikindide gizli okur. Sünnet namazlar cemaatle kılınmaz; onlar tek başına kılınış şeklinde gösterilir.</p>`:''}
   ${parts.map(([pn,n,tp])=>{const m=v==='Cuma'&&tp==='CF'?'cem':vMode,isS=!(tp[0]==='F'||tp==='CF'||tp==='V3');
-   return `<details class="acc" ${parts.length===1?'open':''}><summary>${esc(pn)} · ${n} rekât${m==='cem'&&!isS?' · cemaatle':''}</summary><div class="bd2">${m==='cem'&&isS?'<p class="mut sm" style="margin-top:0">Sünnetler cemaatle kılınmaz; tek başına kılınır.</p>':''}${rakatlar(v,pn,n,tp,isS?'tek':m,vRole).map(b=>`<div class="vrek"><b>${b.h}</b><div class="vlist">${b.i.map(x=>x[0]==='t'?`<div class="vstep t">${esc(x[1])}</div>`:x[0]==='z'?zam(x[1]):chip(x[1],x[2],x[3])).join('')}</div></div>`).join('')}</div></details>`}).join('')}
+   return `<details class="acc" ${parts.length===1?'open':''}><summary>${esc(pn)} · ${n} rekât${m==='cem'&&!isS?' · cemaatle'+(tp==='V3'?' (Ramazan’da)':''):''}</summary><div class="bd2">${m==='cem'&&isS?'<p class="mut sm" style="margin-top:0">Sünnetler cemaatle kılınmaz; tek başına kılınır.</p>':''}${rakatlar(v,pn,n,tp,isS?'tek':m,vRole).map(b=>`<div class="vrek"><b>${b.h}</b><div class="vlist">${b.i.map(x=>x[0]==='t'?`<div class="vstep t">${esc(x[1])}</div>`:x[0]==='z'?zam(x[1]):chip(x[1],x[2],x[3])).join('')}</div></div>`).join('')}</div></details>`}).join('')}
   <p class="mut sm" style="margin-top:14px">Hanefi mezhebine göre anlatılmıştır. Erkek ve kadın arasındaki duruş farkları için “Namaz Kılınışı” bölümüne bak.</p>`;
  openSheet(html,true,b=>b.addEventListener('click',e=>{const c=e.target.closest('[data-vi]');if(c){vakitSheet(+c.dataset.vi);return}
   const m=e.target.closest('[data-vm]');if(m){vMode=m.dataset.vm;vakitSheet(vi);return}const rl=e.target.closest('[data-vr]');if(rl){vRole=rl.dataset.vr;vakitSheet(vi);return}
@@ -651,7 +665,7 @@ function ibadetSummary(days){const ib=S.ib,h=S.kur&&S.kur.hatim;const rows=[];
  return `<div class="sec">İbadet</div><div class="card">${rows.length?rows.map(([a,b])=>`<div class="ibr"><b>${esc(a)}</b><span class="mut sm">${esc(b)}</span></div>`).join(''):'<p class="mut" style="margin:0">Henüz ibadet kaydı yok. İbadet sekmesindeki tesbihat, oruç, kaza ve hatim kayıtların burada görünür.</p>'}</div>`}
 $('#vProfil').addEventListener('click',e=>{if(e.target.id==='pSet')settingsSheet();const d=e.target.closest('[data-day]');if(d){repDay=d.dataset.day;renderProfil()}});
 $('#vProfil').addEventListener('change',e=>{if(e.target.id==='pName'){S.profile.name=e.target.value.trim().slice(0,40);save();renderProfil()}});
-const SURUM='v8.8';
+const SURUM='v8.9';
 function ekranBilgi(){try{const g=getComputedStyle(document.documentElement).getPropertyValue('--rhgap').trim()||'0px';return ` · ekran ${screen.width}×${screen.height} · pencere ${innerWidth}×${innerHeight} · alt telafi ${g}${document.body.classList.contains('rh-sa')?' · ana\u00a0ekran':''}`}catch(e){return ''}}
 function settingsSheet(){
  const r=()=>openSheet(`${head('Ayarlar')}
@@ -757,5 +771,7 @@ function kidQuiz(i,score,set){if(i>=set.length){kidOpen(`<div class="kcard" styl
 function kidCount(n){kidOpen(`<p class="mut" style="margin-top:0">Her dokunuşta bir kez “Sübhânallâh” de. 33’e ulaşınca yıldız kazanırsın!</p><button class="tbtap" id="kcT" style="height:260px;background:${KC[n>=33?2:1]};border:0"><b id="kcN" style="color:#1b1b1b;font-size:80px">${n}</b><small style="color:#1b1b1b;font-size:18px">/ 33 · Sübhânallâh</small></button>`,b=>{let c=n;const t=b.querySelector('#kcT');t.addEventListener('pointerdown',e=>{e.preventDefault();if(c>=33)return;c++;b.querySelector('#kcN').textContent=c;if(S.set.sk!=='off')playTap(S.set.sk,S.set.vol,false,c);buzz(8);if(c===33){t.style.background=KC[2];confetti(60);toast('Maşallah! 33 tamam ⭐');t.insertAdjacentHTML('afterend','<button class="btn" id="kcR" style="margin-top:12px">Baştan başla</button>');b.querySelector('#kcR').onclick=()=>kidCount(0)}})})}
 /* ================= BAŞLAT ================= */
 lvlChip();hud();vis.start();setMode(S.set.mode||'sayac');quizHome();layoutCheck();
+/* Kur'an yazı tipi sonradan yüklenince metin yeniden ölçülür (son satırın esreleri kesiliyordu) */
+try{document.fonts.addEventListener('loadingdone',()=>fitText(true))}catch(e){}
 window.__zk={S,step,undo,info,journey,showView,openLearn,readerSheet,pickerSheet,pick,ZRESET};
 setTimeout(syncStart,0);

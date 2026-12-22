@@ -11,6 +11,9 @@ const loaded={};
 function load(src,key){if(window[key])return Promise.resolve();if(loaded[src])return loaded[src];
  return loaded[src]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=()=>window[key]?res():rej();s.onerror=()=>{delete loaded[src];rej()};document.head.appendChild(s)})}
 const st=()=>ctx.S.kur;
+/* Yazı tipine göre işaret kodu (metin değişmez, yalnız çizim). Medine hattı küçük alt mimi U+06E2 ile çizer, U+06ED'yi yuvarlak işaret olarak gösterir (99 yer).
+   Öbür hatlarda secde kelimesinin üst çizgisi (U+06E4) uzatma işareti gibi çıkar; secde işareti zaten ayet sonunda (26 yer). */
+const hat=t=>st().font==='kfgqpc'?t.replace(/\u06ed/g,'\u06e2'):t.replace(/\u06e4/g,'');
 export function kurTam(S){S.kur=Object.assign({p:1,font:'kfgqpc',fs:30,lh:2.1,ok:false,mn:false,tfs:16,theme:'kagit',bm:[],mk:{},hatim:null,ortak:null},S.kur||{});if(!FONTS[S.kur.font])S.kur.font='kfgqpc'}
 function ensureState(){kurTam(ctx.S)}
 // sayfa ve cüz hesapları
@@ -37,7 +40,7 @@ function pageHTML(p){const k=st(),list=pageAyahs(p),F=FONTS[k.font],AR=window.ZK
   if(a===1){flush();const m=M().s[s-1];
    h+=`<div class="ksh" data-si="${s}"><div class="ksh-ar" style="font-family:${F.f}">سُورَةُ ${m[2]}</div><div class="ksh-tr">${s}. ${ctx.esc(m[1])} Suresi · ${m[4]?'Mekkî':'Medenî'} · ${m[3]} ayet<span class="ksh-i">Sure bilgisi ›</span></div></div>`;
    if(s!==1&&s!==9)h+=`<div class="kbes" dir="rtl" style="${arStyle}">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>`}
-  const key=s+':'+a,mk=k.mk[key]||{},t=AR[s-1][a-1],no=`<span class="kno">${arN(a)}</span>${mk.n?'<span class="knote">✎</span>':''}`,on=(hl===key?' hl':'')+(mk.c?' kc-'+mk.c:'');
+  const key=s+':'+a,mk=k.mk[key]||{},t=hat(AR[s-1][a-1]),no=`<span class="kno">${arN(a)}</span>${mk.n?'<span class="knote">✎</span>':''}`,on=(hl===key?' hl':'')+(mk.c?' kc-'+mk.c:'');
   if(!detail){run+=`<span class="kay${on}" data-k="${key}">${t}</span> ${no} `}
   else{h+=`<div class="kblk${on}" data-k="${key}"><div class="kref">${ctx.esc(sName(s))} ${s}:${a}</div><div class="kar" dir="rtl" style="${arStyle}">${t} ${no}</div>${showO?`<div class="kok" style="font-size:${k.tfs}px">${ctx.esc(OK[s-1][a-1])}</div>`:''}${showM?`<div class="kmn" style="font-size:${k.tfs}px"><b>${a}.</b> ${ctx.esc(ME[s-1][a-1])}</div>`:''}${mk.n?`<div class="knt">✎ ${ctx.esc(mk.n)}</div>`:''}</div>`}}
  flush();return h+`<div class="kfoot">Sayfa ${p} · ${ctx.esc(M().src.pg)}</div>`}
@@ -51,7 +54,8 @@ async function render(scrollTo){const k=st(),v=document.getElementById('vKuran')
  const p=Math.max(1,Math.min(604,k.p|0));heads(p);hbar();box.innerHTML=pageHTML(p);const sc=document.getElementById('kScroll');
  if(scrollTo){const el=box.querySelector(`[data-k="${scrollTo}"]`)||box.querySelector(`[data-si="${scrollTo.split(':')[0]}"]`);if(el){requestAnimationFrame(()=>{el.scrollIntoView({block:'center'})});return}}
  sc.scrollTop=0}
-export function goTo(s,a,mark){const k=st();k.p=pageOf(s,a||1);hl=mark?s+':'+(a||1):null;ctx.save();render(mark?s+':'+(a||1):(a&&a>1?s+':'+a:s+':0'));if(hl)setTimeout(()=>{hl=null;document.querySelectorAll('#kBody .hl').forEach(x=>x.classList.remove('hl'))},2600)}
+let hlT=0;
+export function goTo(s,a,mark){clearTimeout(hlT);const k=st();k.p=pageOf(s,a||1);hl=mark?s+':'+(a||1):null;ctx.save();render(mark?s+':'+(a||1):(a&&a>1?s+':'+a:s+':0'));if(hl)hlT=setTimeout(()=>{hl=null;document.querySelectorAll('#kBody .hl').forEach(x=>x.classList.remove('hl'))},2600)}
 function bind(){K=true;const v=document.getElementById('vKuran');document.getElementById('kHat').onclick=()=>hatimSheet();
  document.getElementById('kNext').onclick=()=>flip(1);document.getElementById('kPrev').onclick=()=>flip(-1);
  document.getElementById('kGo').onclick=()=>goSheet('sure');document.getElementById('kPg').onclick=()=>goSheet('sayfa');document.getElementById('kSet').onclick=setSheet;
@@ -95,7 +99,7 @@ async function ayahSheet(s,a){try{await Promise.all([load('data/kuran_meal.js','
  const k=st(),F=FONTS[k.font],ME=window.ZK_KMEAL,OK=window.ZK_KOK,key=s+':'+a,bm=k.bm.includes(key),mk=k.mk[key]||{};
  ctx.openSheet(`${ctx.head(ctx.esc(sName(s))+' Suresi · '+a+'. ayet')}
   <p class="mut sm" style="margin-top:0">${s}. sure · ${a}. ayet · Sayfa ${pageOf(s,a)} · ${juzOf(s,a)}. cüz</p>
-  <div class="card" dir="rtl" style="font-family:${F.f};font-size:${Math.round(30*F.adj)}px;line-height:2;text-align:right">${window.ZK_KAR[s-1][a-1]}</div>
+  <div class="card" dir="rtl" style="font-family:${F.f};font-size:${Math.round(30*F.adj)}px;line-height:2;text-align:right">${hat(window.ZK_KAR[s-1][a-1])}</div>
   ${OK?`<div class="sec">Okunuşu</div><div class="mn" style="font-style:italic;color:var(--gold2);line-height:1.6">${ctx.esc(OK[s-1][a-1])}</div>`:''}
   ${ME?`<div class="sec">Meali</div><div class="mn" style="line-height:1.65">${ctx.esc(ME[s-1][a-1])}</div>`:''}
   <div class="sec">Renkle işaretle</div><div class="chips" style="flex-wrap:wrap">${COLS.map(([c,n])=>`<button class="chip kcc ${(mk.c||'')===c?'on':''}" data-kc="${c}"><i class="kdot kc-${c||'x'}"></i>${n}</button>`).join('')}</div>
@@ -111,7 +115,7 @@ async function ayahSheet(s,a){try{await Promise.all([load('data/kuran_meal.js','
    if(id==='kaInfo'){infoSheet(s,()=>ayahSheet(s,a));return}
    if(id==='kaSh')shareAyah(s,a)})})}
 // Ayet paylaşım görseli (1080×1350)
-async function shareAyah(s,a){const k=st(),F=FONTS[k.font],ME=window.ZK_KMEAL,ar=window.ZK_KAR[s-1][a-1],mn=ME?ME[s-1][a-1]:'',ref=`${sName(s)} Suresi, ${a}. ayet`;
+async function shareAyah(s,a){const k=st(),F=FONTS[k.font],ME=window.ZK_KMEAL,ar=hat(window.ZK_KAR[s-1][a-1]),mn=ME?ME[s-1][a-1]:'',ref=`${sName(s)} Suresi, ${a}. ayet`;
  const fam=F.f.split(',')[0].replace(/'/g,'');try{await document.fonts.load(`60px '${fam}'`,ar);await document.fonts.load(`40px Outfit`)}catch(e){}
  const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
  const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#123a33');bg.addColorStop(1,'#08201b');g.fillStyle=bg;g.fillRect(0,0,W,H);
