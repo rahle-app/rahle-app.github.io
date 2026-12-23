@@ -147,7 +147,7 @@ window.ZK_QUIZ = [
 ["Genel","Yemeğe başlarken ne söylenir?","Bismillah","Elhamdülillah","Estağfirullah","Allâhu Ekber",""],
 ["Genel","Kâbe hangi şehirdedir?","Mekke","Medine","Kudüs","Taif",""],
 ["Genel","Mescid-i Aksâ hangi şehirdedir?","Kudüs","Mekke","Medine","Şam",""],
-["Genel","Elif-Ba'da kaç harf vardır?","28","29","26","32","Elif ile hemze tek harf sayılırsa 28'dir; hemzeyi ayrı harf sayanlar 29 der. Lamelif, lam ile elifin birleşik yazılışıdır."],
+["Genel","Elif-Ba'da kaç harf vardır?","28","29","26","32","Arap alfabesinde 28 harf vardır. Lamelif, lam ile elifin birleşik yazılışıdır."],
 ["Genel","Harfin iki kez okunacağını gösteren işaret hangisidir?","Şedde","Cezm","Tenvin","Med",""],
 ["Genel","Kur'an harflerinde iki üstün, iki esre, iki ötreye ne denir?","Tenvin","Şedde","Med","İdğam",""],
 ["Genel","Hz. Peygamber'in sünnetini ve sözlerini inceleyen ilme ne denir?","Hadis","Tefsir","Fıkıh","Tecvid",""],

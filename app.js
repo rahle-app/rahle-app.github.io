@@ -94,6 +94,9 @@ READS.forEach(r=>{r.ar=r.ar.replace(/\u06e4/g,'')});
 const READZ=READS.map(r=>({id:'r_'+r.id,cat:'Okumalar',name:r.title,ar:r.ar,mean:rSrc(r),def:r.rep||1,read:r}));
 const allZ=()=>[...D.zikirs,...S.custom,...READZ];
 const getZ=id=>allZ().find(z=>z.id===id)||D.seqs.find(z=>z.id===id);
+/* Diyanet kaynaklarında bulunamadığı için v9.1'de çıkarılanlar: yalnız eski kayıtlarda adları görünsün */
+const CIKAN={azimbihamdihi:"Sübhânallâhi'l-azîmi ve bihamdihî",yemekonce2:'Yemekten Önce (Bereket Duası)',misafir:'Misafirin Ev Sahibine Duası'};
+const esAd=id=>getZ(id)?.name||CIKAN[String(id).replace(/^r_/,'')]||'Silinmiş zikir';
 const zName=z=>z.label&&z.label!==z.name?`${z.name}`:z.name;
 
 /* ================= YARDIMCILAR ================= */
@@ -151,7 +154,7 @@ function checkQuests(){save()}
 
 /* ================= ZİKİR MOTORU ================= */
 function info(){
- let z=getZ(S.cur.id);if(!z){S.cur.id='istigfar';z=getZ('istigfar')}
+ let z=getZ(S.cur.id);if(!z){S.cur={id:'istigfar',target:100,count:0,free:false,lap:0};z=getZ('istigfar')}
  if(z.seq){const target=z.steps.reduce((a,s)=>a+s[1],0);const c=Math.min(S.cur.count,target-1);let acc=0,si=0;
   for(;si<z.steps.length;si++){if(c<acc+z.steps[si][1])break;acc+=z.steps[si][1]}
   const st=z.steps[si],sz=getZ(st[0]);
@@ -325,7 +328,7 @@ function targetSheet(){const I=info();
  if(I.seq){openSheet(`${head('Hedef')}<div class="card"><p style="margin:0">${esc(I.z.name)} sırayla toplam ${I.target} adettir; hedefi değiştirilemez. Şu an ${S.cur.count}/${I.target}.</p></div>`);return}
  const opts=[...new Set([33,99,100,I.z.def,300,500,1000])].sort((a,b)=>a-b);
  openSheet(`${head('Hedef')}<p class="mut" style="margin-top:-6px">${esc(I.z.name)} için kaç adet?</p>
-  <div class="chips" style="flex-wrap:wrap">${opts.map(n=>`<button class="chip ${!S.cur.free&&S.cur.target===n?'on':''}" data-n="${n}">${fmt(n)}${n===I.z.def?' · önerilen':''}</button>`).join('')}<button class="chip ${S.cur.free?'on':''}" data-n="free">∞ Serbest</button></div>
+  <div class="chips" style="flex-wrap:wrap">${opts.map(n=>`<button class="chip ${!S.cur.free&&S.cur.target===n?'on':''}" data-n="${n}">${fmt(n)}${n===I.z.def?' · varsayılan':''}</button>`).join('')}<button class="chip ${S.cur.free?'on':''}" data-n="free">∞ Serbest</button></div>
   <div class="row" style="margin-top:12px"><input type="number" id="tC" min="1" max="10000" inputmode="numeric" placeholder="Özel adet"><button class="btn" id="tOk" style="flex:0 0 110px">Uygula</button></div>
   <p class="mut sm">Serbest modda sayaç durmaz; yolculuk her 100'de baştan başlar.</p>`,false,b=>{
   b.addEventListener('click',e=>{const c=e.target.closest('[data-n]');let n=null;
@@ -414,7 +417,7 @@ function readerSheet(id,back,mode){const r=READS.find(x=>x.id===id);if(!r)return
 /* ================= ÖĞREN ================= */
 const TILES=[['quiz','Bilgi Yarışması','1.000+ soru, açıklamalı','؟'],['cocuk','Çocuklar İçin','Elif-Ba, kısa dualar, oyun','ب'],['vakit','Vakit Namazları','Hangi namazda ne okunur','و'],['namazE','Namaz Kılınışı','Erkekler için','ص'],['namazK','Namaz Kılınışı','Kadınlar için','ص'],['abdest','Abdest','Adım adım','و'],['elif','Elif-Ba','Harfler, harekeler, test','ا'],
  ['ezber','Kur\'an Ezber','Kısa sureleri ezberle','ق'],['peyg','Peygamberler','Kur\'an\'da adı geçen 25 peygamber','ن'],['esler','Peygamberlerin Eşleri','Peygamberlere göre, hayatlarıyla','م'],['sahabe','Sahabeler','62 sahabinin hayatı','ص'],
- ['hadis','Hadisler','2.150 hadis, aranabilir','ح'],['bilgi','Dinî Bilgiler','Şartlar, farzlar, kitaplar','ع'],['kandil','Mübarek Gün ve Geceler','Yaklaşan kandil ve bayramlar','ل']];
+ ['hadis','Hadisler','1.956 hadis, aranabilir','ح'],['bilgi','Dinî Bilgiler','Şartlar, farzlar, kitaplar','ع'],['kandil','Mübarek Gün ve Geceler','Yaklaşan kandil ve bayramlar','ل']];
 function renderOgren(){const nk=kandiller()[0];
  const kt=nk?`<button class="tile" data-tl="kandil"><span class="gl" style="font-family:var(--ui);font-weight:600;font-size:36px">${nk.days===0?'Bugün':nk.days}</span><span><b>${esc(nk.n)}</b><small>${nk.days===0?(nk.night?'Bu akşam':nk.date.toLocaleDateString('tr-TR',{day:'numeric',month:'long'})):nk.days+' gün sonra · '+nk.date.toLocaleDateString('tr-TR',{day:'numeric',month:'long'})+(nk.night?' akşamı':'')}</small></span></button>`:'';
  $('#tiles').innerHTML=kt+TILES.map(([k,t,s,g])=>`<button class="tile ${k==='kandil'?'wide':''}" data-tl="${k}"><span class="gl">${g}</span><span><b>${t}</b><small>${s}</small></span></button>`).join('');
@@ -497,22 +500,28 @@ let HDp=null;const hYukle=(src,ad)=>new Promise((res,rej)=>{if(window[ad])return
 function loadHadis(){return HDp||(HDp=Promise.all([hYukle('data/hadis.js','ZK_HADIS'),hYukle('data/hadis_not.js','ZK_HNOT')]).then(()=>window.ZK_HADIS,e=>{HDp=null;throw e}))}
 const hNorm=s=>String(s||'').toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’'`´-]/g,'');
 let HIDX=null;const HSRC='HadeethEnc.com — Tercüme Edilmiş Nebevî Hadisler Ansiklopedisi';
+/* Konular tek düğmede: ekranda açılıp kapanan ikinci sıra yok. 69: kaynakta adı İngilizce, veri değiştirilmeden yalnız Türkçe gösterilir */
+const hKonuAd=c=>c[0]===69?"Ehl-i Sünnet ve'l-Cemaat":c[1];
+let hKT=-1e9;const hHizli=()=>performance.now()-hKT<320; /* çift dokunmada ikinci dokunuş yeni açılan ekrana geçmesin */
+function hadisKonu(cat,sec,geri){hKT=performance.now();const HD=window.ZK_HADIS,n={};HD.h.forEach(h=>h[8].forEach(k=>n[k]=(n[k]||0)+1));
+ const sat=(id,ad,s)=>`<button class="hkr${cat===id?' on':''}" data-hk="${id}"${cat===id?' aria-current="true"':''}><span>${esc(ad)}</span><small>${fmt(s)}</small></button>`;
+ openSheet(`${head('Konu seç',true)}<div class="hkl">${sat(0,'Bütün hadisler',HD.h.length)}</div>${HD.cats.filter(c=>!c[2]).map(t=>{const a=HD.cats.filter(c=>c[2]===t[0]);return`<div class="sec">${esc(hKonuAd(t))}</div><div class="hkl">${a.length>1?sat(t[0],'Hepsi',n[t[0]]):''}${a.map(c=>sat(c[0],hKonuAd(c),n[c[0]])).join('')}</div>`}).join('')}`,true,b=>{
+  if(cat)b.querySelector('.hkr.on')?.scrollIntoView({block:'center'});
+  b.addEventListener('click',e=>{if(hHizli())return;if(e.target.closest('[data-back]')){geri();return}const r=e.target.closest('[data-hk]');if(r){hKT=performance.now();sec(+r.dataset.hk)}})})}
 async function hadisSheet(q='',cat=0,lim=30,only){
  if(!window.ZK_HADIS||!window.ZK_HNOT){openSheet(`${head('Hadisler')}<p class="mut">Hadisler yükleniyor…</p>`,true);try{await loadHadis()}catch(e){openSheet(`${head('Hadisler')}<p class="mut">Hadisler yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.</p><button class="btn" id="hRetry">Tekrar dene</button>`,true,b=>b.querySelector('#hRetry').onclick=()=>hadisSheet(q,cat));return}}
  const HD=window.ZK_HADIS;if(!HIDX)HIDX=HD.h.map(h=>hNorm(h[1]+' '+h[3]+' '+h[7]));
- const tops=HD.cats.filter(c=>!c[2]),subs=cat?HD.cats.filter(c=>c[2]===cat):[];const ct=HD.cats.find(c=>c[0]===cat);
+ const ct=HD.cats.find(c=>c[0]===cat);
  const words=hNorm(q).split(/\s+/).filter(Boolean);
  let res=[];HD.h.forEach((h,ix)=>{if(cat&&!h[8].includes(cat))return;if(words.length&&!words.every(w=>HIDX[ix].includes(w)))return;res.push(ix)});
  (only?(h=>{const t=document.createElement('div');t.innerHTML=h;const r=$('#hRes');if(r)r.innerHTML=t.querySelector('#hRes').innerHTML}):openSheet)(`${head('Hadisler')}<input type="search" id="hQ" value="${esc(q)}" placeholder="Ara: sabır, komşu, namaz, anne…" autocomplete="off">
-  <div class="chips" style="flex-wrap:wrap;margin:10px 0 4px"><button class="chip ${!cat?'on':''}" data-hc="0">Tümü</button>${tops.map(c=>`<button class="chip ${cat===c[0]||(ct&&ct[2]===c[0])?'on':''}" data-hc="${c[0]}">${esc(c[1])}</button>`).join('')}</div>
-  ${subs.length?`<div class="chips" style="flex-wrap:wrap;margin:4px 0">${subs.map(c=>`<button class="chip" data-hc="${c[0]}">${esc(c[1])}</button>`).join('')}</div>`:''}
-  ${ct&&ct[2]?`<p class="sm" style="color:var(--gold2);margin:6px 0">${esc(ct[1])}</p>`:''}
+  <div class="hkb"><button class="btn g" id="hKonu" aria-haspopup="dialog"><span>Konu: <b>${ct?esc(hKonuAd(ct)):'Bütün hadisler'}</b></span><i>▾</i></button>${ct?'<button class="btn g" id="hKonuX" aria-label="Konuyu kaldır, bütün hadisleri göster">✕</button>':''}</div>
   <div id="hRes"><p class="mut sm" style="margin:6px 0 10px">${fmt(res.length)} hadis · Kaynak: ${HSRC}, Türkçe sürüm ${HD.version}</p>
-  <div style="display:flex;flex-direction:column;gap:10px">${res.slice(0,lim).map(ix=>{const h=HD.h[ix];return`<div class="zk" data-h="${ix}"><div class="n" style="white-space:normal;line-height:1.45">${esc(h[1])}</div><div class="m">${esc(h[6])} · ${esc(h[7])}${(window.ZK_HNOT||{})[h[0]]?' · <b style="color:var(--gold2)">Rahle’nin notu var</b>':''}</div></div>`}).join('')||'<p class="mut">Sonuç yok. Başka bir kelimeyle dene.</p>'}</div>
+  <div style="display:flex;flex-direction:column;gap:10px">${res.slice(0,lim).map(ix=>{const h=HD.h[ix];return`<div class="zk" data-h="${ix}"><div class="n" style="white-space:normal;line-height:1.45">${esc(h[1])}</div><div class="m">${esc(h[6])} · ${esc(h[7])}${(window.ZK_HNOT||{})[h[0]]?' · <b style="color:var(--gold2)">Rahle’nin notu var</b>':''}</div></div>`}).join('')||`<p class="mut">${ct?'Bu konuda sonuç yok. Başka bir kelimeyle dene ya da konuyu kaldır.':'Sonuç yok. Başka bir kelimeyle dene.'}</p>`}</div>
   ${res.length>lim?`<button class="btn g" id="hMore" style="margin-top:12px">Daha fazla göster (${fmt(res.length-lim)} kaldı)</button>`:''}</div>
-  <p class="mut sm" style="margin-top:16px">Hadis metinleri, açıklamaları ve faydaları HadeethEnc.com'un Türkçe tercümesinden değiştirilmeden alınmıştır. Metin, Arapçasından ya da Diyanet kitaplarındaki anlatımdan (Hanefî mezhebi) ayrılıyorsa altında “Rahle’nin notu” vardır. Tercümeyle ilgili görüşünü kaynağa iletebilirsin: hadeethenc.com</p>`,true,b=>{
+  <p class="mut sm" style="margin-top:16px">HadeethEnc.com'un 2.150 hadisinden, Diyanet'in kitaplarında karşılığı bulunan 1.956 hadis yer alır; ötekiler çıkarılmıştır. Hadislerin metinleri, açıklamaları ve faydaları Türkçe tercümeden değiştirilmeden alınmıştır. Metin, Arapçasından ya da Diyanet kitaplarındaki anlatımdan (Hanefî mezhebi) ayrılıyorsa ya da açıklamadaki bir sözün Diyanet kaynaklarında karşılığı bulunamadıysa altında “Rahle’nin notu” vardır. Tercümeyle ilgili görüşünü kaynağa iletebilirsin: hadeethenc.com</p>`,true,b=>{
   const inp=b.querySelector('#hQ');let tm;inp.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>hadisSheet(inp.value,cat,lim,1),400)});
-  b.addEventListener('click',e=>{const c=e.target.closest('[data-hc]');if(c){hadisSheet(inp.value,+c.dataset.hc);return}
+  b.addEventListener('click',e=>{if(hHizli())return;if(e.target.closest('.hkb'))clearTimeout(tm);if(e.target.closest('#hKonu')){hadisKonu(cat,k=>hadisSheet(inp.value,k),dBack(()=>hadisSheet(inp.value,cat,lim)));return}if(e.target.closest('#hKonuX')){hKT=performance.now();hadisSheet(inp.value);return}
    if(e.target.id==='hMore'){const k=dKeep();hadisSheet(inp.value,cat,lim+30);k();return}
    const r=e.target.closest('[data-h]');if(!r)return;hadisDetail(+r.dataset.h,dBack(()=>hadisSheet(inp.value,cat,lim)))})})}
 /* Hadis notları (data/hadis_not.js): tercüme ya da açıklama, Arapça metinden veya Diyanet'in anlatımından ayrılıyorsa. Kaynak metne dokunulmaz (HadeethEnc şartı) */
@@ -630,7 +639,7 @@ function dayReport(k){const L=(S.log||{})[k],tot=S.st.days[k]||0,hp=(((S.kur||{}
  const title=d.toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'});
  if(!L&&!tot&&!hp&&!tb)return `<div class="card"><b>${title}</b><p class="mut" style="margin:6px 0 0">${k===dayKey()?'Bugün':'O gün'} için kayıt yok.</p></div>`;
  const rows=(obj,nm,unit)=>Object.entries(obj||{}).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]).map(([id,n])=>`<div class="tog" style="padding:8px 0"><span>${esc(nm(id))}</span><b style="color:var(--gold2)">${fmt(n)} ${unit}</b></div>`).join('');
- const zn=id=>getZ(id)?.name||'Silinmiş zikir',rn=id=>READS.find(r=>r.id===id)?.title||id;
+ const zn=esAd,rn=id=>READS.find(r=>r.id===id)?.title||CIKAN[id]||id;
  let h=`<div class="card"><div class="tog" style="padding-top:0"><b>${title}</b>${tot?`<span class="big" style="font-size:24px" title="zikir">${fmt(tot)}</span>`:''}</div>${tot?`<p class="mut sm" style="margin:4px 0 6px">${k===dayKey()?'Bugün':'O gün'} toplam ${fmt(tot)} zikir çektin.</p>`:''}`;
  const z=rows(L&&L.z,zn,'kez');if(z)h+=`<div class="sec" style="margin-top:8px">Zikirler</div>${z}`;
  const r=rows(L&&L.r,rn,'kez okundu');if(r)h+=`<div class="sec">Okunan sure ve dualar</div>${r}`;
@@ -647,7 +656,7 @@ function renderProfil(){const p=S.profile,st=S.st,today=st.days[dayKey()]||0;
  const wk={};for(const d of days){const L=(S.log||{})[d.k];if(L)for(const [id,n] of Object.entries(L.z))wk[id]=(wk[id]||0)+n}
  const wkt=days.reduce((a,d)=>a+d.n,0),top=Object.entries(wk).sort((a,b)=>b[1]-a[1]).slice(0,6),pm=top[0]?.[1]||1;const bd=badges();
  $('#profBox').innerHTML=`<div class="ttl"><h1>Profil</h1><button class="chip" id="pSet">Ayarlar</button></div>
-  <div class="sec" style="margin-top:4px">Zikir</div><div class="card"><p style="margin:0 0 8px">Bugün <b style="color:var(--gold2)">${fmt(today)}</b> · son 7 günde <b style="color:var(--gold2)">${fmt(wkt)}</b> zikir çektin.</p>${top.length?top.map(([id,n])=>`<div class="dist"><span class="l">${esc(getZ(id)?.name||'Silinmiş zikir')}</span><span class="t"><i style="width:${n/pm*100}%"></i></span><span class="n">${fmt(n)}</span></div>`).join(''):'<p class="mut" style="margin:0">Son 7 günde zikir kaydı yok. Zikir sekmesinde çektiklerin burada görünür.</p>'}<p class="mut sm" style="margin-bottom:0">Tamamlanan hedef (tüm zamanlar): ${fmt(st.done)}</p></div>
+  <div class="sec" style="margin-top:4px">Zikir</div><div class="card"><p style="margin:0 0 8px">Bugün <b style="color:var(--gold2)">${fmt(today)}</b> · son 7 günde <b style="color:var(--gold2)">${fmt(wkt)}</b> zikir çektin.</p>${top.length?top.map(([id,n])=>`<div class="dist"><span class="l">${esc(esAd(id))}</span><span class="t"><i style="width:${n/pm*100}%"></i></span><span class="n">${fmt(n)}</span></div>`).join(''):'<p class="mut" style="margin:0">Son 7 günde zikir kaydı yok. Zikir sekmesinde çektiklerin burada görünür.</p>'}<p class="mut sm" style="margin-bottom:0">Tamamlanan hedef (tüm zamanlar): ${fmt(st.done)}</p></div>
   ${ibadetSummary(days)}
   <div class="sec">Son 7 gün <span class="mut" style="font-weight:400">· bir güne dokun, ayrıntısı aşağıda</span></div>
   <div class="card"><div class="bars">${days.map(d=>`<div data-day="${d.k}" style="cursor:pointer;${d.k===repDay?'color:var(--gold2)':''}"><em>${d.n?fmt(d.n):''}</em><i style="height:${Math.max(3,d.n/mx*86)}px;${d.k===repDay?'box-shadow:0 0 0 2px var(--gold2)':''}"></i>${esc(d.l)}</div>`).join('')}</div></div>
@@ -662,7 +671,7 @@ function ibadetSummary(days){const ib=S.ib,h=S.kur&&S.kur.hatim;const rows=[];
  return `<div class="sec">İbadet</div><div class="card">${rows.length?rows.map(([a,b])=>`<div class="ibr"><b>${esc(a)}</b><span class="mut sm">${esc(b)}</span></div>`).join(''):'<p class="mut" style="margin:0">Henüz ibadet kaydı yok. İbadet sekmesindeki tesbihat, oruç, kaza ve hatim kayıtların burada görünür.</p>'}</div>`}
 $('#vProfil').addEventListener('click',e=>{if(e.target.id==='pSet')settingsSheet();const d=e.target.closest('[data-day]');if(d){repDay=d.dataset.day;renderProfil()}});
 $('#vProfil').addEventListener('change',e=>{if(e.target.id==='pName'){S.profile.name=e.target.value.trim().slice(0,40);save();renderProfil()}});
-const SURUM='v9.0';
+const SURUM='v9.1';
 function ekranBilgi(){try{const g=getComputedStyle(document.documentElement).getPropertyValue('--rhgap').trim()||'0px';return ` · ekran ${screen.width}×${screen.height} · pencere ${innerWidth}×${innerHeight} · alt telafi ${g}${document.body.classList.contains('rh-sa')?' · ana\u00a0ekran':''}`}catch(e){return ''}}
 function settingsSheet(){
  const r=()=>openSheet(`${head('Ayarlar')}
