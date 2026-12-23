@@ -671,7 +671,7 @@ function ibadetSummary(days){const ib=S.ib,h=S.kur&&S.kur.hatim;const rows=[];
  return `<div class="sec">İbadet</div><div class="card">${rows.length?rows.map(([a,b])=>`<div class="ibr"><b>${esc(a)}</b><span class="mut sm">${esc(b)}</span></div>`).join(''):'<p class="mut" style="margin:0">Henüz ibadet kaydı yok. İbadet sekmesindeki tesbihat, oruç, kaza ve hatim kayıtların burada görünür.</p>'}</div>`}
 $('#vProfil').addEventListener('click',e=>{if(e.target.id==='pSet')settingsSheet();const d=e.target.closest('[data-day]');if(d){repDay=d.dataset.day;renderProfil()}});
 $('#vProfil').addEventListener('change',e=>{if(e.target.id==='pName'){S.profile.name=e.target.value.trim().slice(0,40);save();renderProfil()}});
-const SURUM='v9.1';
+const SURUM='v9.2';
 function ekranBilgi(){try{const g=getComputedStyle(document.documentElement).getPropertyValue('--rhgap').trim()||'0px';return ` · ekran ${screen.width}×${screen.height} · pencere ${innerWidth}×${innerHeight} · alt telafi ${g}${document.body.classList.contains('rh-sa')?' · ana\u00a0ekran':''}`}catch(e){return ''}}
 function settingsSheet(){
  const r=()=>openSheet(`${head('Ayarlar')}
