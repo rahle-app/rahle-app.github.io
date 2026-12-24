@@ -127,7 +127,7 @@ async function shareAyah(s,a){const k=st(),F=FONTS[k.font],ME=window.ZK_KMEAL,ar
  let y=TOP+(AV-tot)/2;
  g.textAlign='center';g.fillStyle='#f7e2ad';g.direction='rtl';g.font=`${as}px ${F.f}`;for(const l of AL){y+=as*1.75;g.fillText(l,W/2,y-as*.4)}
  if(mn){y+=36;g.direction='ltr';g.fillStyle='#f3efe6';g.font=`${ms}px Outfit,sans-serif`;for(const l of ML){y+=ms*1.4;g.fillText(l,W/2,y)}}
- g.fillStyle='#e7c27a';g.font='600 40px Outfit,sans-serif';g.fillText(ref,W/2,H-150);g.fillStyle='rgba(243,239,230,.55)';g.font='28px Outfit,sans-serif';g.fillText('Rahle · Meal: Diyanet İşleri Başkanlığı',W/2,H-104);
+ g.fillStyle='#e7c27a';g.font='600 40px Outfit,sans-serif';g.fillText(ref,W/2,H-150);g.fillStyle='rgba(243,239,230,.55)';g.font='28px Outfit,sans-serif';g.fillText('Rahle · Meal: Diyanet İşleri Başkanlığı, Rahle’nin düzeltmeleriyle',W/2,H-104);
  const url=cv.toDataURL('image/png');
  cv.toBlob(async bl=>{const file=bl?new File([bl],`Rahle_${s}_${a}.png`,{type:'image/png'}):null;
   if(file&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:ref});return}catch(e){if(e&&e.name==='AbortError')return}}

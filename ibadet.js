@@ -137,7 +137,7 @@ function kazaSheet(){const K=st().kaza,tot=KZ.reduce((a,[k])=>a+(K[k]||0),0);
 // Namaz sonrası tesbihat (Türkiye'de yaygın düzen; dayanakları belirtilmiştir)
 function TB(){const ak=(C.READS.find(r=>r.id==='ayetelkursi')||{});return[
  {n:'İstiğfar',ar:'أَسْتَغْفِرُ اللّٰهَ',ok:'Estağfirullâh',mn:'Allah’tan bağışlanma dilerim.',c:3,src:'Peygamberimiz namazı bitirince üç kez istiğfar ederdi (Müslim).'},
- {n:'Selam duası',ar:'اَللّٰهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ',ok:"Allâhümme ente's-selâmü ve minke's-selâm, tebârakte yâ ze'l-celâli ve'l-ikrâm.",mn:'Allah’ım! Sen selamsın, selamet sendendir. Ey celal ve ikram sahibi! Sen ne yücesin.',c:1,src:'Müslim'},
+ {n:'Selam duası',ar:'اَللّٰهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ',ok:"Allâhümme ente's-selâmü ve minke's-selâm, tebârakte yâ ze'l-celâli ve'l-ikrâm.",mn:'Allah’ım! Sen selamsın, selamet Sendendir. Ey celal ve ikram sahibi! Sen ne yücesin.',c:1,src:'Müslim'},
  {n:'Âyete’l-Kürsî',ar:ak.ar||'',ok:ak.ok||'',mn:ak.mean||'',c:1,src:'Bakara 255. Her farz namazdan sonra okunmasının fazileti bildirilmiştir (Nesâî, es-Sünenü’l-kübrâ).',q:1},
  {n:'Sübhânallâh',ar:'سُبْحَانَ اللّٰهِ',ok:'Sübhânallâh',mn:'Allah’ı her türlü eksiklikten tenzih ederim.',c:33,src:'Müslim'},
  {n:'Elhamdülillâh',ar:'اَلْحَمْدُ لِلّٰهِ',ok:'Elhamdülillâh',mn:'Hamd Allah’a mahsustur.',c:33,src:'Müslim'},
